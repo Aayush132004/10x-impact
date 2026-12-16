@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { REPORT_STRINGS, useLang, type ReportStrings } from "@/lib/i18n";
+import { R, t } from "@/lib/strings";
 import type { Claim, ReportResponse, Source } from "@/lib/types";
 import { Icon } from "./Icons";
 
 const fmt = (v: number) => (Number.isInteger(v) ? v.toLocaleString("en-IN") : v.toFixed(1));
 
 /** Why a line is marked "Check", in plain words. */
-function checkText(c: Claim, R: ReportStrings) {
+function checkText(c: Claim) {
   const parts: string[] = [];
   if (c.badNumbers?.length) parts.push(c.refs.length ? R.checkMissing(c.badNumbers) : R.checkNoSource(c.badNumbers));
   if (c.reason === "mixed-base") parts.push(R.checkMixed);
@@ -16,10 +16,7 @@ function checkText(c: Claim, R: ReportStrings) {
 }
 
 export default function ReportView({ data, onEdit }: { data: ReportResponse; onEdit: () => void }) {
-  const { lang: uiLang, t } = useLang();
   const { report: r, sources, counts } = data;
-  const lang = data.lang ?? "en";
-  const R = REPORT_STRINGS[lang];
   const [open, setOpen] = useState<string | null>(null);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
   const [showSources, setShowSources] = useState(false);
@@ -85,7 +82,7 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
       {c.status === "unchecked" && <span className="check-mark">{R.check}</span>}
       <span className="claim-text">{c.text}</span>
       {notes(key, c.refs)}
-      {c.status === "unchecked" && <span className="check-note">{checkText(c, R)}</span>}
+      {c.status === "unchecked" && <span className="check-note">{checkText(c)}</span>}
       {slip(key, c.refs)}
     </Tag>
   );
@@ -128,7 +125,7 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
     setTimeout(() => setCopy("idle"), 4000);
   }
 
-  const today = new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div className="report">
@@ -152,7 +149,7 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
       {data.notice && <p className="notice">{data.notice}</p>}
       {flagged > 0 && <p className="to-check">{t.toCheck(flagged)}</p>}
 
-      <article className="page" lang={lang} aria-labelledby="report-title">
+      <article className="page" aria-labelledby="report-title">
         <header className="letterhead">
           <div>
             <h2 id="report-title">{r.title}</h2>
@@ -270,7 +267,7 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
         <p className="page-foot">{R.madeBy(data.mode === "live", data.provider, counts.messages, counts.rows)}</p>
       </article>
 
-      <p className="toast" role="status" data-kind={copy} lang={uiLang}>
+      <p className="toast" role="status" data-kind={copy}>
         {copy === "done" ? t.copiedToast : copy === "failed" ? t.copyFailed : ""}
       </p>
     </div>

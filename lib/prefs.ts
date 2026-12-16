@@ -1,9 +1,9 @@
 // Display preferences: theme and text size. Saved on this device only.
 
 export const THEMES = [
-  { id: "paper", en: ["Paper", "For everyday use"], hi: ["काग़ज़", "रोज़ के लिए"] },
-  { id: "night", en: ["Night", "Easier on the eyes after dark"], hi: ["रात", "अँधेरे में आँखों को आराम"] },
-  { id: "sunlight", en: ["Sunlight", "Strongest contrast, for reading outdoors"], hi: ["धूप", "सबसे गहरा, बाहर धूप में पढ़ने के लिए"] },
+  { id: "paper", name: "Paper", hint: "For everyday use" },
+  { id: "night", name: "Night", hint: "Easier on the eyes after dark" },
+  { id: "sunlight", name: "Sunlight", hint: "Strongest contrast, for reading outdoors" },
 ] as const;
 
 export type Theme = (typeof THEMES)[number]["id"];
@@ -46,4 +46,4 @@ export function savePrefs({ theme, size }: Prefs) {
  * readPrefs + applyPrefs as a string, for an inline <script> in <head>. It runs while the
  * HTML is parsed, so the page never paints in the wrong theme first.
  */
-export const PREFS_SCRIPT = `(function(){try{var h=document.documentElement,t=localStorage.getItem("${THEME_KEY}");if(!/^(${THEMES.map((x) => x.id).join("|")})$/.test(t||""))t=matchMedia("(prefers-color-scheme: dark)").matches?"night":"paper";h.setAttribute("data-theme",t);if(localStorage.getItem("${SIZE_KEY}")==="large")h.setAttribute("data-size","large");if(localStorage.getItem("fnr-lang")==="hi")h.lang="hi"}catch(e){}})()`;
+export const PREFS_SCRIPT = `(function(){try{var h=document.documentElement,t=localStorage.getItem("${THEME_KEY}");if(!/^(${THEMES.map((x) => x.id).join("|")})$/.test(t||""))t=matchMedia("(prefers-color-scheme: dark)").matches?"night":"paper";h.setAttribute("data-theme",t);if(localStorage.getItem("${SIZE_KEY}")==="large")h.setAttribute("data-size","large")}catch(e){}})()`;

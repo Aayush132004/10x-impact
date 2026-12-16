@@ -1,4 +1,4 @@
-import type { Figure, Lang, Source } from "./types";
+import type { Figure, Source } from "./types";
 
 export type Sheet = { headers: string[]; rows: string[][] };
 
@@ -87,8 +87,7 @@ export function describeSheet(sheet: Sheet): SheetSummary {
  * Produces "calc" sources (totals, rates, like-for-like change) and
  * "gap" sources (blank cells, centres that did not report).
  */
-export function analyseSheet(sheet: Sheet, lang: Lang = "en"): { calcs: Source[]; gaps: Source[] } {
-  const hi = lang === "hi";
+export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } {
   const { headers, rows } = sheet;
   if (!rows.length) return { calcs: [], gaps: [] };
 
@@ -106,7 +105,7 @@ export function analyseSheet(sheet: Sheet, lang: Lang = "en"): { calcs: Source[]
   const addCalc = (text: string, label: string) =>
     calcs.push({ id: `C${calcs.length + 1}`, kind: "calc", label, text });
   const addGap = (text: string) =>
-    gaps.push({ id: `G${gaps.length + 1}`, kind: "gap", label: hi ? "शीट में कमी" : "Gap found in spreadsheet", text });
+    gaps.push({ id: `G${gaps.length + 1}`, kind: "gap", label: "Gap found in spreadsheet", text });
 
   const first = periods[0];
   const last = periods[periods.length - 1];
@@ -201,7 +200,7 @@ export function analyseSheet(sheet: Sheet, lang: Lang = "en"): { calcs: Source[]
     for (const p of periods) {
       const present = new Set(rowsIn(p).map(g));
       const absent = groups.filter((gr) => !present.has(gr));
-      if (absent.length) addGap(hi ? `${p} में ${list(absent, "और")} की कोई पंक्ति नहीं है।` : `No row at all for ${list(absent)} in ${p}.`);
+      if (absent.length) addGap(`No row at all for ${list(absent)} in ${p}.`);
     }
   }
   for (const p of periods) {
@@ -211,21 +210,13 @@ export function analyseSheet(sheet: Sheet, lang: Lang = "en"): { calcs: Source[]
       const blank = rs.filter((r) => r[j] === "");
       if (!blank.length) continue;
       if (blank.length === rs.length && rs.length > 1) {
-        addGap(
-          hi
-            ? `${p} में हर ${groupWord} के लिए "${pretty(headers[j])}" खाली है।`
-            : `${cap(pretty(headers[j]))} is blank for every ${groupWord} in ${p}.`,
-        );
+        addGap(`${cap(pretty(headers[j]))} is blank for every ${groupWord} in ${p}.`);
       } else {
         for (const r of blank) perGroup.set(g(r), [...(perGroup.get(g(r)) ?? []), pretty(headers[j])]);
       }
     }
     for (const [gr, cols] of perGroup)
-      addGap(
-        hi
-          ? `${gr || "एक पंक्ति"}, ${p}: ${list(cols.map((c) => `"${c}"`), "और")} खाली ${cols.length > 1 ? "हैं" : "है"}।`
-          : `${gr || "A row"}, ${p}: ${list(cols)} ${cols.length > 1 ? "are" : "is"} blank.`,
-      );
+      addGap(`${gr || "A row"}, ${p}: ${list(cols)} ${cols.length > 1 ? "are" : "is"} blank.`);
   }
 
   return { calcs, gaps };
@@ -239,5 +230,5 @@ export function analyseSheet(sheet: Sheet, lang: Lang = "en"): { calcs: Source[]
 const unique = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const list = (xs: string[], and = "and") =>
-  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs[xs.length - 1]}`;
+const list = (xs: string[]) =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;

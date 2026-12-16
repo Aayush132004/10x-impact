@@ -14,8 +14,6 @@ export type Source = {
   figure?: Figure;
 };
 
-export type Lang = "en" | "hi";
-
 export type Figure = {
   name: string; // the column, e.g. "children enrolled"
   average: boolean; // an "avg" column added across places: not shown as a key figure
@@ -62,8 +60,6 @@ export type ReportResponse = {
   report: Report;
   sources: Record<string, Source>;
   mode: "live" | "saved";
-  /** The language the report is written in (the saved example is always English). */
-  lang: Lang;
   provider?: string;
   counts: { messages: number; rows: number; numbersChecked: number; numbersFlagged: number };
   notice?: string;

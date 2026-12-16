@@ -1,17 +1,16 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { useLang } from "@/lib/i18n";
 import { THEMES, applyPrefs, readPrefs, savePrefs, type Prefs, type TextSize } from "@/lib/prefs";
+import { t } from "@/lib/strings";
 import { Icon } from "./Icons";
 
-const SIZES: { id: TextSize; en: string; hi: string }[] = [
-  { id: "normal", en: "Normal", hi: "सामान्य" },
-  { id: "large", en: "Large", hi: "बड़ा" },
+const SIZES: { id: TextSize; name: string }[] = [
+  { id: "normal", name: "Normal" },
+  { id: "large", name: "Large" },
 ];
 
 export default function DisplayMenu() {
-  const { lang, t } = useLang();
   const dialog = useRef<HTMLDialogElement>(null);
   // Read only when the panel opens, so the server HTML and the first browser render match.
   const [prefs, setPrefs] = useState<Prefs | null>(null);
@@ -36,7 +35,6 @@ export default function DisplayMenu() {
   }
 
   const close = () => dialog.current?.close();
-  const hi = lang === "hi";
 
   return (
     <>
@@ -50,20 +48,20 @@ export default function DisplayMenu() {
         <div className="menu-in">
           <div className="menu-head">
             <h2 id="menu-title">{t.display}</h2>
-            <button type="button" className="btn icon-only" aria-label={hi ? "बंद करें" : "Close"} onClick={close}>
+            <button type="button" className="btn icon-only" aria-label="Close" onClick={close}>
               <Icon name="close" />
             </button>
           </div>
 
           <fieldset>
-            <legend>{hi ? "रंग" : "Colours"}</legend>
+            <legend>Colours</legend>
             <div className="opts">
               {THEMES.map((th) => (
                 <label key={th.id} className="opt">
                   <span className="swatch" data-for={th.id} aria-hidden="true" />
                   <span className="opt-text">
-                    <span className="opt-name">{th[lang][0]}</span>
-                    <span className="opt-hint">{th[lang][1]}</span>
+                    <span className="opt-name">{th.name}</span>
+                    <span className="opt-hint">{th.hint}</span>
                   </span>
                   <input
                     type="radio"
@@ -78,7 +76,7 @@ export default function DisplayMenu() {
           </fieldset>
 
           <fieldset>
-            <legend>{hi ? "अक्षर का आकार" : "Text size"}</legend>
+            <legend>Text size</legend>
             <div className="sizes">
               {SIZES.map((s) => (
                 <label key={s.id} className="opt size" data-for={s.id}>
@@ -89,16 +87,14 @@ export default function DisplayMenu() {
                     checked={prefs?.size === s.id}
                     onChange={() => prefs && change({ ...prefs, size: s.id })}
                   />
-                  <span className="opt-name">{s[lang]}</span>
+                  <span className="opt-name">{s.name}</span>
                 </label>
               ))}
             </div>
           </fieldset>
 
           <p className="menu-note">
-            {hi
-              ? "आपकी पसंद इसी डिवाइस पर सेव रहती है। PDF हमेशा काग़ज़ वाले रंगों में बनती है।"
-              : "Saved on this device. The PDF always uses the Paper colours."}
+            Saved on this device. The PDF always uses the Paper colours.
           </p>
         </div>
       </dialog>

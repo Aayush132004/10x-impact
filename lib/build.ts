@@ -1,16 +1,16 @@
 import { parseNotes } from "./notes";
 import { analyseSheet, parseSheet, rowSources } from "./sheet";
-import type { Claim, Lang, Question, Report, Source, Story } from "./types";
+import type { Claim, Question, Report, Source, Story } from "./types";
 
 /** Characters allowed per box: a first guard against huge pastes. The API route also checks what it sends to the AI. */
 export const MAX_CHARS = 40_000;
 
 /** All numbered sources for one set of inputs. Same input → same ids. */
-export function buildSources(notes: string, sheetText: string, lang: Lang = "en") {
+export function buildSources(notes: string, sheetText: string) {
   const messages = parseNotes(notes);
   const sheet = parseSheet(sheetText);
   const rows = rowSources(sheet);
-  const { calcs, gaps } = analyseSheet(sheet, lang);
+  const { calcs, gaps } = analyseSheet(sheet);
   const list: Source[] = [...messages, ...rows, ...calcs, ...gaps];
   return { list, map: Object.fromEntries(list.map((s) => [s.id, s])), messages, rows, gaps };
 }
@@ -24,8 +24,8 @@ const refs = (v: unknown) => arr(v).map((r) => str(r, 10)).filter(Boolean);
 // Source ids belong in "refs". Written into a sentence ("rose 37.9% (C3)") they read badly,
 // and their digits would be checked as if they were numbers, so they are taken out.
 const ID_TAGS = /\s*[([]\s*(?:see\s+)?[WSCG]\d+(?:\s*(?:,|;|and|&)\s*[WSCG]\d+)*\s*[)\]]/gi;
-// A Hindi report may use Devanagari digits (१२). The checker reads 0-9, so they are turned into 0-9 first:
-// otherwise a number written as १२ would never be checked at all.
+// The model may copy Devanagari digits (१२) from a Hindi message. The checker reads 0-9, so they are
+// turned into 0-9 first: otherwise a number written as १२ would never be checked at all.
 const digits = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966));
 // Ids written as words in a sentence ("Message W18 says", "C7 shows") are reworded or dropped.
 const ID = "[WSCG]\\d+";

@@ -1,16 +1,4 @@
-import type { Lang, Source } from "./types";
-
-// Hindi: the report reads in simple Hindi, but numbers stay as 0-9 digits so the checker can read them,
-// and quotes stay exactly as the team wrote them.
-const HINDI = `
-
-LANGUAGE
-Write "title", "period", every "text", "question", "why" and "who" in simple, everyday Hindi (Devanagari script), the way a field coordinator talks, not formal or Sanskrit-heavy Hindi.
-- Write every number as 0-9 digits (e.g. 37.9%, 182), never in words and never in Devanagari digits.
-- Keep place names and programme names as they are written in the sources.
-- Copy each "quote" exactly as written in its message, even if it is in English or Hinglish.`;
-
-export const systemPrompt = (lang: Lang) => SYSTEM_PROMPT + (lang === "hi" ? HINDI : "");
+import type { Source } from "./types";
 
 export const SYSTEM_PROMPT = `You write a one-page programme update for a small NGO, for a programme manager who is not technical.
 

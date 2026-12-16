@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildSources, toReport } from "../lib/build";
 import { parseNotes, summariseNotes } from "../lib/notes";
-import { SYSTEM_PROMPT, systemPrompt } from "../lib/prompt";
 import { SAMPLE_NOTES, SAMPLE_SHEET } from "../lib/sample";
 import { describeSheet, parseSheet } from "../lib/sheet";
 import { checkClaim, verifyReport } from "../lib/verify";
@@ -33,15 +32,11 @@ test("comparing totals that cover a different number of centres is flagged; like
   assert.equal(fair.reason, undefined);
 });
 
-test("Hindi: the prompt keeps digits, Devanagari digits are still checked, gaps are in Hindi", () => {
-  assert.match(systemPrompt("hi"), /0-9 digits/);
-  assert.equal(systemPrompt("en"), SYSTEM_PROMPT);
-  const hiSrc = buildSources(SAMPLE_NOTES, SAMPLE_SHEET, "hi");
-  assert.match(hiSrc.gaps[0].text, /पंक्ति नहीं है/);
-  const enrolled = hiSrc.list.find((s) => s.label.endsWith("children enrolled"))!;
-  const r = toReport({ did: [{ text: "७ सेंटर में नामांकन १३२ से १८२ हुआ।", refs: [enrolled.id] }] }, []);
-  assert.equal(r.did[0].text, "7 सेंटर में नामांकन 132 से 182 हुआ।");
-  assert.equal(checkClaim(r.did[0], hiSrc.map).status, "checked");
+test("Devanagari digits copied from a message are still checked", () => {
+  const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
+  const r = toReport({ did: [{ text: "Enrolment went from १३२ to १८२ in the same ७ centres.", refs: [enrolled.id] }] }, []);
+  assert.equal(r.did[0].text, "Enrolment went from 132 to 182 in the same 7 centres.");
+  assert.equal(checkClaim(r.did[0], src.map).status, "checked");
 });
 
 test("source ids written as words are reworded, not left in the text", () => {
