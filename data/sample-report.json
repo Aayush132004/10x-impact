@@ -1,0 +1,49 @@
+{
+  "title": "Programme update — After-school reading clubs, Pune",
+  "period": "January–March 2026",
+  "headline": {
+    "text": "More children joined the reading clubs this quarter (132 → 182 in the 7 centres we can compare), but the share reading at their level stayed about the same (33.9% → 34.4%).",
+    "refs": ["C3", "C9"]
+  },
+  "did": [
+    { "text": "Centres held 90 sessions in January, 87 in February and 67 in March.", "refs": ["C2"] },
+    { "text": "In the 7 centres we can compare, the share of planned sessions that actually happened fell from 92.9% to 79.8%.", "refs": ["C7"] },
+    { "text": "Viman Nagar held only 2 of 12 planned sessions in March after its volunteer left; sessions are paused until a replacement is found.", "refs": ["S19", "W16", "W17"] },
+    { "text": "Library boxes with 60 new books each reached Kondhwa and Pimpri, and Warje held a parents' meeting attended by 14 parents.", "refs": ["W11", "W5"] }
+  ],
+  "reached": [
+    { "text": "Enrolment grew from 150 children in January to 182 in March (Kothrud's March numbers are not in yet).", "refs": ["C3"] },
+    { "text": "On a typical session day, the share of enrolled children who came fell from 78.0% to 66.5%.", "refs": ["C8"] },
+    { "text": "Word is spreading: Hadapsar reports 4 new children from the settlement near the canal, and Warje's room is now crowded.", "refs": ["W8", "W9"] }
+  ],
+  "changed": [
+    { "text": "In the 6 centres with both a January and a March reading test, children reading at their level went from 38 to 53.", "refs": ["C6"] },
+    { "text": "Because many more children joined, the share reading at level barely moved: 33.9% in January, 34.4% in March.", "refs": ["C9"] },
+    { "text": "Coordinators say many new children joined only in February–March and are still learning letters, so the March test may not reflect a full term of clubs.", "refs": ["W23", "W14"] }
+  ],
+  "stories": [
+    { "quote": "didi ab main akhbaar padh leta hoon", "who": "A boy at the Warje club, shared by the field coordinator", "ref": "W19" },
+    { "quote": "Older kids now reading aloud to younger ones. Nice to see", "who": "Field coordinator, Yerawada", "ref": "W12" }
+  ],
+  "missing": [
+    { "text": "Yerawada's numbers disagree: a WhatsApp message says 35 children, but the March spreadsheet row says 30 enrolled.", "refs": ["W18", "S17"] },
+    { "text": "Hadapsar's March reading test was postponed because of school exams, so we cannot yet say how Hadapsar's children are doing.", "refs": ["W20"] }
+  ],
+  "questions": [
+    {
+      "question": "Are bigger groups making sessions harder to run well?",
+      "why": "Enrolment rose sharply while attendance share and the share reading at level did not keep pace, and Warje says new children are slowing the group down.",
+      "refs": ["C3", "C8", "C9", "W14"]
+    },
+    {
+      "question": "Should new joiners get a separate 'letters first' group?",
+      "why": "Coordinators in Warje and Yerawada say older children get bored while sessions focus on the alphabet for newcomers.",
+      "refs": ["W14", "W23"]
+    },
+    {
+      "question": "Can we put a back-up volunteer in place for each centre?",
+      "why": "One volunteer leaving stopped almost all sessions at Viman Nagar in March.",
+      "refs": ["W16", "S19"]
+    }
+  ]
+}
