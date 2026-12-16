@@ -1,64 +1,65 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import DisplayMenu from "@/components/DisplayMenu";
-import { Icon, Logo } from "@/components/Icons";
+import { Icon } from "@/components/Icons";
 import ReportView from "@/components/ReportView";
 import SheetPreview from "@/components/SheetPreview";
 import { MAX_CHARS } from "@/lib/build";
+import { chatFromZip, readWorkbook, type Workbook } from "@/lib/files";
+import { setLang, useLang } from "@/lib/i18n";
 import { summariseNotes } from "@/lib/notes";
 import { SAMPLE_NOTES, SAMPLE_SHEET } from "@/lib/sample";
 import { describeSheet, parseSheet } from "@/lib/sheet";
 import type { ReportResponse } from "@/lib/types";
 
 type Phase = "paste" | "working" | "report";
-const PHASES: Phase[] = ["paste", "working", "report"];
+type Inputs = { notes: string; sheet: string; org: string; period: string };
 
-const HEAD: Record<Phase, { title: string; lede: string }> = {
-  paste: {
-    title: "Make a programme update from your team’s messages",
-    lede: "Paste your WhatsApp updates and your spreadsheet. You get a one-page report where every number points back to your own data, and anything missing is shown, not hidden.",
-  },
-  working: {
-    title: "Making your report",
-    lede: "This usually takes 10 to 30 seconds. Please keep this page open.",
-  },
-  report: {
-    title: "Your report is ready",
-    lede: "Read it once before you share it. Nothing here should surprise the people who sent the updates.",
-  },
-};
-
-// sessionStorage, not localStorage: pasted updates stay in this tab and are gone when it is closed,
+// sessionStorage, not localStorage: what was added stays in this tab and is gone when it is closed,
 // which matters on a shared office computer.
 const KEY = "fnr-inputs";
-const PRIVACY =
-  "Not saved by this site: it stays in this tab, and is sent once to an AI service to write the report. Please remove children’s names first.";
+const SAMPLE: Inputs = { notes: SAMPLE_NOTES, sheet: SAMPLE_SHEET, org: "", period: "" };
+const EMPTY: Inputs = { notes: "", sheet: "", org: "", period: "" };
 const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function Home() {
-  const [notes, setNotes] = useState(SAMPLE_NOTES);
-  const [sheet, setSheet] = useState(SAMPLE_SHEET);
+  const { lang, t } = useLang();
+  const [inputs, setInputsState] = useState<Inputs>(SAMPLE);
+  const { notes, sheet, org, period } = inputs;
   const [phase, setPhase] = useState<Phase>("paste");
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
-  const [fileNote, setFileNote] = useState("");
   const [result, setResult] = useState<ReportResponse | null>(null);
+
+  // where each box's text came from, and what went wrong reading a file
+  const [notesFile, setNotesFile] = useState("");
+  const [sheetFile, setSheetFile] = useState("");
+  const [notesError, setNotesError] = useState("");
+  const [sheetError, setSheetError] = useState("");
+  const [showNotes, setShowNotes] = useState(false);
+  const [showSheet, setShowSheet] = useState(false);
+  const [book, setBook] = useState<{ wb: Workbook; pick: string } | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [link, setLink] = useState("");
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [drag, setDrag] = useState<"" | "notes" | "sheet">("");
+
   const h1 = useRef<HTMLHeadingElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const chatInput = useRef<HTMLInputElement>(null);
+  const excelInput = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const shownPhase = useRef(phase);
 
-  // Bring back what was pasted if the page is reloaded.
+  // Bring back what was added if the page is reloaded.
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(KEY);
       if (!saved) return;
-      const v = JSON.parse(saved) as { notes?: unknown; sheet?: unknown };
+      const v = JSON.parse(saved) as Partial<Record<keyof Inputs, unknown>>;
+      const s = (x: unknown) => (typeof x === "string" ? x : "");
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore after hydration
-      setNotes(typeof v.notes === "string" ? v.notes : "");
-      setSheet(typeof v.sheet === "string" ? v.sheet : "");
+      setInputsState({ notes: s(v.notes), sheet: s(v.sheet), org: s(v.org), period: s(v.period) });
     } catch {
       // Storage blocked or unreadable: keep the example.
     }
@@ -73,63 +74,131 @@ export default function Home() {
     h1.current?.focus({ preventScroll: true });
   }, [phase]);
 
-  function setInputs(next: { notes?: string; sheet?: string }) {
-    const n = next.notes ?? notes;
-    const s = next.sheet ?? sheet;
-    setNotes(n);
-    setSheet(s);
+  function setInputs(next: Partial<Inputs>) {
+    const all = { ...inputs, ...next };
+    setInputsState(all);
     setError("");
-    setFileNote("");
+    if ("notes" in next) setNotesError("");
+    if ("sheet" in next) setSheetError("");
     try {
-      sessionStorage.setItem(KEY, JSON.stringify({ notes: n, sheet: s }));
+      sessionStorage.setItem(KEY, JSON.stringify(all));
     } catch {
       // Storage blocked: the boxes still work, they just won't survive a reload.
     }
   }
 
-  // What we read, said back in plain words.
+  function fillWith(v: Inputs) {
+    setInputs(v);
+    setNotesFile("");
+    setSheetFile("");
+    setBook(null);
+    setShowNotes(false);
+    setShowSheet(false);
+  }
+
+  // ---- reading files
+
+  async function loadChat(f: File) {
+    try {
+      const text = /\.zip$/i.test(f.name) ? chatFromZip(new Uint8Array(await f.arrayBuffer())) : (await f.text()).replace(/^﻿/, "");
+      if (!text?.trim()) throw new Error("empty");
+      setInputs({ notes: text });
+      setNotesFile(f.name);
+    } catch {
+      setNotesError(t.fileNotChat);
+    }
+  }
+
+  async function loadExcel(f: File) {
+    try {
+      if (/\.(csv|tsv|txt)$/i.test(f.name)) {
+        setBook(null);
+        setInputs({ sheet: (await f.text()).replace(/^﻿/, "") });
+        setSheetFile(f.name);
+        return;
+      }
+      const wb = await readWorkbook(await f.arrayBuffer());
+      // Start with the first sheet that looks like a table: a header row and at least one row under it.
+      const pick = wb.names.find((n) => parseSheet(wb.csv(n)).rows.length) ?? wb.names[0];
+      if (!pick) {
+        setSheetError(t.fileEmpty);
+        return;
+      }
+      setBook({ wb, pick });
+      setInputs({ sheet: wb.csv(pick) });
+      setSheetFile(f.name);
+    } catch {
+      setSheetError(t.fileNotExcel);
+    }
+  }
+
+  function pickSheet(name: string) {
+    if (!book) return;
+    setBook({ ...book, pick: name });
+    setInputs({ sheet: book.wb.csv(name) });
+  }
+
+  async function getLinkedSheet() {
+    setLinkBusy(true);
+    setSheetError("");
+    try {
+      const res = await fetch("/api/sheet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ link }),
+      });
+      const body = (await res.json()) as { csv?: string; error?: string };
+      if (!res.ok || !body.csv) throw new Error(t.linkErrors[res.status] ?? body.error ?? t.linkErrors[502]);
+      setBook(null);
+      setInputs({ sheet: body.csv });
+      setSheetFile("Google Sheet");
+      setLinkOpen(false);
+    } catch (e) {
+      setSheetError(e instanceof Error && e.message !== "Failed to fetch" ? e.message : t.offline);
+    } finally {
+      setLinkBusy(false);
+    }
+  }
+
+  const dropProps = (box: "notes" | "sheet") => ({
+    onDragOver: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDrag(box);
+    },
+    onDragLeave: () => setDrag(""),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDrag("");
+      const f = e.dataTransfer.files[0];
+      if (f) void (box === "notes" ? loadChat(f) : loadExcel(f));
+    },
+    "data-drag": drag === box || undefined,
+  });
+
+  // ---- what we read, said back in plain words
+
   const notesInfo = notes.trim() ? summariseNotes(notes) : null;
   const parsed = sheet.trim() ? parseSheet(sheet) : null;
   const sheetInfo = parsed?.rows.length ? describeSheet(parsed) : null;
-  const msgWord = notesInfo?.kind === "notes" ? "note" : "message";
   const msgCount = notesInfo?.count ?? 0;
   const rowCount = sheetInfo?.rows ?? 0;
   const tooLong = notes.length > MAX_CHARS || sheet.length > MAX_CHARS;
   const ready = msgCount + rowCount > 0 && !tooLong;
   const isSample = same(notes, SAMPLE_NOTES) && same(sheet, SAMPLE_SHEET);
   const isEmpty = !notes.trim() && !sheet.trim();
+  const periods = sheetInfo?.periods ?? [];
 
   const notesStatus = !notesInfo
     ? null
-    : notesInfo.kind === "chat"
-      ? `${plural(notesInfo.count, "message")} from ${plural(notesInfo.people, "person", "people")}, ${
-          notesInfo.from === notesInfo.to ? notesInfo.from : `${notesInfo.from} to ${notesInfo.to}`
-        }`
-      : `${plural(notesInfo.count, "note")} found`;
-
-  const periods = sheetInfo?.periods ?? [];
+    : (notesInfo.kind === "chat"
+        ? t.readChat(notesInfo.count, notesInfo.people, notesInfo.from, notesInfo.to)
+        : t.readNotes(notesInfo.count)) + (notesFile ? t.fromFile(notesFile) : "");
   const sheetStatus = sheetInfo
-    ? `${plural(sheetInfo.rows, "row")} and ${plural(sheetInfo.cols, "column")}${
-        periods.length > 1 ? `, ${periods[0]} to ${periods[periods.length - 1]}` : periods.length ? `, ${periods[0]}` : ""
-      }`
+    ? t.readSheet(sheetInfo.rows, sheetInfo.cols, periods) + (sheetFile ? t.fromFile(book ? `${sheetFile} › ${book.pick}` : sheetFile) : "")
     : null;
 
-  const readyText = tooLong
-    ? "That is a lot of text. Please paste one month or one quarter at a time."
-    : !ready
-      ? "Paste your messages or your spreadsheet to begin"
-      : msgCount && rowCount
-        ? `Ready: ${plural(msgCount, msgWord)} and ${plural(rowCount, "spreadsheet row")}`
-        : msgCount
-          ? `Ready: ${plural(msgCount, msgWord)}, no spreadsheet`
-          : `Ready: ${plural(rowCount, "spreadsheet row")}, no messages`;
-
-  const workSteps = [
-    ...(msgCount ? [`Reading ${plural(msgCount, msgWord)}`] : []),
-    ...(rowCount ? [`Reading ${plural(rowCount, "spreadsheet row")}`, "Working out totals and changes"] : []),
-    "Writing your update",
-    "Checking every number against your data",
-  ];
+  const readyText = tooLong ? t.tooLong : ready ? t.ready(msgCount, rowCount) : t.notReady;
+  const workSteps = [t.stepRead(msgCount, rowCount), ...(rowCount ? [t.stepMaths] : []), t.stepWrite, t.stepCheck];
 
   async function makeReport() {
     const ctrl = new AbortController();
@@ -143,11 +212,14 @@ export default function Home() {
       const res = await fetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes, sheet }),
+        body: JSON.stringify({ notes, sheet, org, period, lang }),
         signal: ctrl.signal,
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Something went wrong. Please try again.");
+      if (!res.ok) {
+        const notSetUp = typeof body.error === "string" && body.error.includes("not set up");
+        throw new Error(notSetUp ? t.notSetUp : (t.reportErrors[res.status] ?? body.error ?? t.reportErrors[503]));
+      }
       clearInterval(timer);
       setStep(workSteps.length);
       await new Promise((r) => setTimeout(r, 600));
@@ -157,11 +229,7 @@ export default function Home() {
     } catch (e) {
       clearInterval(timer);
       if (ctrl.signal.aborted) return;
-      setError(
-        e instanceof Error && e.message !== "Failed to fetch"
-          ? e.message
-          : "We could not reach the internet. Please check your connection and try again.",
-      );
+      setError(e instanceof Error && e.message !== "Failed to fetch" ? e.message : t.offline);
       setPhase("paste");
     }
   }
@@ -171,203 +239,271 @@ export default function Home() {
     setPhase("paste");
   }
 
-  function loadFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    if (!f) return;
-    if (/\.(xlsx?|ods|numbers)$/i.test(f.name)) {
-      setFileNote("That is a spreadsheet file, not a CSV. In Excel or Google Sheets, save or download it as CSV, then upload that.");
-      return;
-    }
-    f.text().then(
-      (text) => setInputs({ sheet: text }),
-      () => setFileNote("We could not open that file. Please try again, or copy and paste the cells instead."),
-    );
-  }
-
-  const at = PHASES.indexOf(phase);
+  const other = lang === "en" ? "hi" : "en";
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="wrap topbar-in">
-          <span className="brand">
-            <Logo />
-            Field notes to report
+          <span className="brand">{t.appName}</span>
+          <span className="top-actions">
+            <button type="button" className="btn quiet lang-btn" lang={other} aria-label={t.switchToLabel} onClick={() => setLang(other)}>
+              {t.switchTo}
+            </button>
+            <DisplayMenu />
           </span>
-          <DisplayMenu />
         </div>
       </header>
 
       <main className="wrap main">
-        <section className="intro" data-phase={phase}>
-          <p className="step">
-            <span>Step {at + 1} of 3</span>
-            <span className="step-bar" aria-hidden="true">
-              {PHASES.map((p, i) => (
-                <i key={p} data-on={i <= at} />
-              ))}
-            </span>
-          </p>
-          <h1 ref={h1} tabIndex={-1}>
-            {HEAD[phase].title}
+        {phase === "report" ? (
+          <h1 ref={h1} tabIndex={-1} className="sr-only">
+            {t.reportReady}
           </h1>
-          <p className="lede">{HEAD[phase].lede}</p>
-        </section>
+        ) : (
+          <section className="intro">
+            <h1 ref={h1} tabIndex={-1}>
+              {phase === "paste" ? t.title : t.workingTitle}
+            </h1>
+            <p className="lede">{phase === "paste" ? t.lede : t.workingLede}</p>
+          </section>
+        )}
 
         {phase === "paste" && (
           <>
             {error && (
-              <div className="pen-alert" role="alert">
-                <span className="qm" aria-hidden="true">!</span>
+              <div className="alert" role="alert">
                 <p>
-                  <strong>We could not make the report.</strong> {error}
+                  <strong>{t.errorTitle}</strong> {error}
                 </p>
                 {!isSample && (
-                  <button type="button" className="btn outline small" onClick={() => setInputs({ notes: SAMPLE_NOTES, sheet: SAMPLE_SHEET })}>
-                    Try the example data
+                  <button type="button" className="btn outline small" onClick={() => fillWith(SAMPLE)}>
+                    {t.tryExample}
                   </button>
                 )}
               </div>
             )}
 
-            {isSample ? (
-              <div className="banner hl">
-                <p>
-                  You are looking at <strong>example data</strong>: made up, for an imaginary reading programme in Pune.
-                </p>
-                <button type="button" className="btn outline" onClick={() => setInputs({ notes: "", sheet: "" })}>
-                  Clear both boxes
-                </button>
+            {(isSample || isEmpty) && (
+              <div className="example">
+                <p>{isSample ? t.exampleOn : t.exampleOff}</p>
+                <span className="example-actions">
+                  {isSample ? (
+                    <button type="button" className="btn outline small" onClick={() => fillWith(EMPTY)}>
+                      {t.clearAll}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn outline small" onClick={() => fillWith(SAMPLE)}>
+                      {t.useExample}
+                    </button>
+                  )}
+                  <a className="link" href="/sample/example-files.zip" download>
+                    {t.downloadExample}
+                  </a>
+                </span>
               </div>
-            ) : isEmpty ? (
-              <div className="banner soft">
-                <p>
-                  Want to see how it works first? Fill both boxes with <strong>made-up example data</strong>.
-                </p>
-                <button type="button" className="btn outline" onClick={() => setInputs({ notes: SAMPLE_NOTES, sheet: SAMPLE_SHEET })}>
-                  Fill in an example
-                </button>
-              </div>
-            ) : null}
+            )}
 
-            <div className="sheets">
-              <section className="sheet">
-                <label htmlFor="notes" className="sheet-label">
-                  WhatsApp messages or field notes
+            <section className="card about" aria-labelledby="about-title">
+              <h2 id="about-title" className="card-title">
+                {t.aboutTitle}
+              </h2>
+              <div className="fields">
+                <label className="field">
+                  <span className="field-label">{t.orgLabel}</span>
+                  <input
+                    type="text"
+                    value={org}
+                    maxLength={100}
+                    placeholder={t.orgPlaceholder}
+                    onChange={(e) => setInputs({ org: e.target.value })}
+                  />
+                  <span className="field-hint">{t.orgHint}</span>
                 </label>
-                <p className="hint" id="notes-hint">
-                  Copy from your team group and paste here. Hindi, Marathi or Hinglish is fine.
-                </p>
+                <label className="field">
+                  <span className="field-label">{t.periodLabel}</span>
+                  <input
+                    type="text"
+                    value={period}
+                    maxLength={60}
+                    placeholder={periods.length ? (periods.length > 1 ? `${periods[0]} – ${periods[periods.length - 1]}` : periods[0]) : t.periodPlaceholder}
+                    onChange={(e) => setInputs({ period: e.target.value })}
+                  />
+                  <span className="field-hint">{t.periodHint}</span>
+                </label>
+              </div>
+            </section>
+
+            <div className="cards">
+              <section className="card drop" aria-labelledby="updates-title" {...dropProps("notes")}>
+                <h2 id="updates-title" className="card-title">
+                  <span className="step-num">1</span>
+                  {t.updatesTitle}
+                </h2>
+                <p className="hint">{t.updatesHint}</p>
+                <div className="actions">
+                  <button type="button" className="btn secondary" onClick={() => chatInput.current?.click()}>
+                    <Icon name="file" />
+                    {t.chooseChat}
+                  </button>
+                  <input
+                    ref={chatInput}
+                    type="file"
+                    accept=".txt,.zip,text/plain,application/zip"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (f) void loadChat(f);
+                    }}
+                  />
+                </div>
                 <details className="help">
-                  <summary>How do I copy from WhatsApp?</summary>
-                  <ol>
-                    <li>
-                      Open the group, tap its name, then <strong>Export chat</strong> and <strong>Without media</strong>.
-                    </li>
-                    <li>Open the file you get and copy everything.</li>
-                    <li>Paste it in the box below.</li>
-                  </ol>
+                  <summary>{t.howExport}</summary>
+                  <ul>
+                    <li>{t.exportAndroid}</li>
+                    <li>{t.exportIphone}</li>
+                  </ul>
                 </details>
-                <textarea
-                  id="notes"
-                  className="ruled notes"
-                  value={notes}
-                  onChange={(e) => setInputs({ notes: e.target.value })}
-                  spellCheck={false}
-                  aria-describedby="notes-hint notes-status"
-                  placeholder={"[06/01/26, 6:40 pm] Rahul: Yerawada first session done. 18 bachche aaye…"}
-                />
-                <div className="status-row">
-                  <p className="status" id="notes-status" data-ok={!!notesStatus}>
-                    {notesStatus ? (
-                      <>
-                        <Icon name="tick" className="ok" />
-                        {notesStatus}
-                      </>
-                    ) : (
-                      "Nothing pasted yet"
-                    )}
+
+                <Status ok={notesStatus} empty={t.nothingYet} />
+                {notesError && (
+                  <p className="note-error" role="alert">
+                    {notesError}
                   </p>
+                )}
+
+                <div className="text-toggle">
+                  <button type="button" className="link" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}>
+                    {showNotes ? t.hideText : notes.trim() ? t.showText : t.pasteInstead}
+                  </button>
                   {notes && !isSample && (
-                    <button type="button" className="btn ghost small" onClick={() => setInputs({ notes: "" })}>
-                      Clear
+                    <button type="button" className="link quiet" onClick={() => (setInputs({ notes: "" }), setNotesFile(""))}>
+                      {t.clear}
                     </button>
                   )}
                 </div>
+                {showNotes && (
+                  <textarea
+                    className="box notes"
+                    aria-label={t.updatesTitle}
+                    value={notes}
+                    spellCheck={false}
+                    placeholder={"[06/01/26, 6:40 pm] Rahul: Yerawada first session done. 18 bachche aaye…"}
+                    onChange={(e) => (setInputs({ notes: e.target.value }), setNotesFile(""))}
+                  />
+                )}
               </section>
 
-              <section className="sheet">
-                <label htmlFor="sheet" className="sheet-label">
-                  Your spreadsheet
-                </label>
-                <p className="hint" id="sheet-hint">
-                  Select the cells in Excel or Google Sheets, copy, and paste here. Keep the top row with the column names.
-                </p>
-                <details className="help">
-                  <summary>Can I upload a file instead?</summary>
-                  <p>
-                    Yes. Save the sheet as CSV, then use <strong>Upload a CSV file</strong> below.
-                  </p>
-                </details>
-                <textarea
-                  id="sheet"
-                  className="ruled table-text"
-                  value={sheet}
-                  onChange={(e) => setInputs({ sheet: e.target.value })}
-                  spellCheck={false}
-                  wrap="off"
-                  aria-describedby="sheet-hint sheet-status"
-                  placeholder={"month, centre, sessions_held, children_enrolled…"}
-                />
-                <div className="status-row">
-                  <p className="status" id="sheet-status" data-ok={!!sheetStatus} data-warn={!!parsed && !sheetInfo}>
-                    {sheetStatus ? (
-                      <>
-                        <Icon name="tick" className="ok" />
-                        {sheetStatus}
-                      </>
-                    ) : parsed ? (
-                      "We need the top row with column names, and at least one row under it."
-                    ) : (
-                      "Nothing pasted yet"
-                    )}
-                  </p>
-                  <span className="status-actions">
-                    {sheet && !isSample && (
-                      <button type="button" className="btn ghost small" onClick={() => setInputs({ sheet: "" })}>
-                        Clear
-                      </button>
-                    )}
-                    <button type="button" className="btn secondary small" onClick={() => fileInput.current?.click()}>
-                      <Icon name="upload" />
-                      Upload a CSV file
-                    </button>
-                    <input ref={fileInput} type="file" accept=".csv,.tsv,.txt,text/csv" onChange={loadFile} hidden />
-                  </span>
+              <section className="card drop" aria-labelledby="numbers-title" {...dropProps("sheet")}>
+                <h2 id="numbers-title" className="card-title">
+                  <span className="step-num">2</span>
+                  {t.numbersTitle}
+                </h2>
+                <p className="hint">{t.numbersHint}</p>
+                <div className="actions">
+                  <button type="button" className="btn secondary" onClick={() => excelInput.current?.click()}>
+                    <Icon name="file" />
+                    {t.chooseExcel}
+                  </button>
+                  <input
+                    ref={excelInput}
+                    type="file"
+                    accept=".xlsx,.xls,.ods,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (f) void loadExcel(f);
+                    }}
+                  />
+                  <button type="button" className="btn secondary" aria-expanded={linkOpen} onClick={() => setLinkOpen(!linkOpen)}>
+                    <Icon name="link" />
+                    {t.useLink}
+                  </button>
                 </div>
-                {fileNote && (
-                  <p className="pen-note" role="alert">
-                    {fileNote}
+
+                {linkOpen && (
+                  <form
+                    className="link-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (link.trim() && !linkBusy) void getLinkedSheet();
+                    }}
+                  >
+                    <label className="field">
+                      <span className="field-label">{t.linkLabel}</span>
+                      <input
+                        type="url"
+                        inputMode="url"
+                        value={link}
+                        placeholder="https://docs.google.com/spreadsheets/d/…"
+                        onChange={(e) => setLink(e.target.value)}
+                      />
+                      <span className="field-hint">{t.linkHint}</span>
+                    </label>
+                    <button type="submit" className="btn primary small" disabled={!link.trim() || linkBusy}>
+                      {linkBusy ? t.gettingSheet : t.getSheet}
+                    </button>
+                  </form>
+                )}
+
+                {book && book.wb.names.length > 1 && (
+                  <label className="field inline">
+                    <span className="field-label">{t.whichSheet}</span>
+                    <select value={book.pick} onChange={(e) => pickSheet(e.target.value)}>
+                      {book.wb.names.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <Status ok={sheetStatus} empty={parsed && !sheetInfo ? t.sheetNeedsHeader : t.nothingYet} warn={!!parsed && !sheetInfo} />
+                {sheetError && (
+                  <p className="note-error" role="alert">
+                    {sheetError}
                   </p>
                 )}
                 {parsed && sheetInfo && <SheetPreview sheet={parsed} info={sheetInfo} />}
+
+                <div className="text-toggle">
+                  <button type="button" className="link" aria-expanded={showSheet} onClick={() => setShowSheet(!showSheet)}>
+                    {showSheet ? t.hideText : sheet.trim() ? t.showText : t.pasteCells}
+                  </button>
+                  {sheet && !isSample && (
+                    <button type="button" className="link quiet" onClick={() => (setInputs({ sheet: "" }), setSheetFile(""), setBook(null))}>
+                      {t.clear}
+                    </button>
+                  )}
+                </div>
+                {showSheet && (
+                  <textarea
+                    className="box table-text"
+                    aria-label={t.numbersTitle}
+                    value={sheet}
+                    spellCheck={false}
+                    wrap="off"
+                    placeholder={"month, centre, sessions_held, children_enrolled…"}
+                    onChange={(e) => (setInputs({ sheet: e.target.value }), setSheetFile(""), setBook(null))}
+                  />
+                )}
               </section>
             </div>
             {/* On phones the privacy note sits here instead of in the action bar, so the bar stays small. */}
-            <p className="privacy-inline">{PRIVACY}</p>
+            <p className="privacy-inline">{t.privacy}</p>
           </>
         )}
 
         {phase === "working" && (
-          <div className="sheet working">
+          <div className="card working">
             <ol className="checklist">
               {workSteps.map((s, i) => {
                 const state = i < step ? "done" : i === step ? "now" : "todo";
                 return (
                   <li key={s} data-state={state}>
                     <span className="check" aria-hidden="true">
-                      {state === "done" ? <Icon name="tick" className="ok" /> : <span className={state === "now" ? "spinner" : "todo"} />}
+                      {state === "done" ? <Icon name="tick" className="icon ok" /> : <span className={state === "now" ? "spinner" : "todo"} />}
                     </span>
                     {s}
                   </li>
@@ -378,7 +514,7 @@ export default function Home() {
               {workSteps[Math.min(step, workSteps.length - 1)]}
             </p>
             <button type="button" className="btn ghost" onClick={cancel}>
-              Cancel
+              {t.cancel}
             </button>
           </div>
         )}
@@ -386,10 +522,7 @@ export default function Home() {
         {phase === "report" && result && <ReportView data={result} onEdit={() => setPhase("paste")} />}
       </main>
 
-      <footer className="wrap site-foot">
-        A prototype for small NGO teams. The AI writes the words; the app does the maths and checks that every number is in
-        your data.
-      </footer>
+      <footer className="wrap site-foot">{t.footer}</footer>
 
       {phase === "paste" && (
         <div className="go-bar">
@@ -398,15 +531,30 @@ export default function Home() {
               <p className="go-ready" data-warn={tooLong}>
                 {readyText}
               </p>
-              <p className="go-privacy">{PRIVACY}</p>
+              <p className="go-privacy">{t.privacy}</p>
             </div>
             <button type="button" className="btn primary big" disabled={!ready} onClick={makeReport}>
-              Make the report
+              {t.make}
               <Icon name="arrow" />
             </button>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function Status({ ok, empty, warn = false }: { ok: string | null; empty: string; warn?: boolean }) {
+  return (
+    <p className="status" data-ok={!!ok} data-warn={warn} aria-live="polite">
+      {ok ? (
+        <>
+          <Icon name="tick" className="icon ok" />
+          {ok}
+        </>
+      ) : (
+        empty
+      )}
+    </p>
   );
 }

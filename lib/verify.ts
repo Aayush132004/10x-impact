@@ -20,11 +20,52 @@ function sameNumber(claimed: string, found: string) {
  */
 export function checkClaim(claim: Claim, sources: Record<string, Source>): Claim {
   const refs = claim.refs.filter((r) => sources[r]);
-  const nums = numbersIn(claim.text);
-  if (!nums.length) return { ...claim, refs, status: "no-numbers" };
+  const words = wordNumbersIn(claim.text);
+  const nums = [...numbersIn(claim.text), ...words.map((w) => w.value)];
+  const rest: Claim = { ...claim };
+  delete rest.reason;
+  if (!nums.length) return { ...rest, refs, status: "no-numbers", badNumbers: undefined };
   const pool = refs.flatMap((r) => numbersIn(sources[r].text + " " + sources[r].label));
-  const bad = nums.filter((n) => !pool.some((p) => sameNumber(n, p)));
-  return { ...claim, refs, status: bad.length ? "unchecked" : "checked", badNumbers: bad.length ? bad : undefined };
+  const missing = (n: string) => !pool.some((p) => sameNumber(n, p));
+  const bad = [...numbersIn(claim.text).filter(missing), ...words.filter((w) => missing(w.value)).map((w) => w.word)];
+  const reason = mixedBase(numbersIn(claim.text), refs.map((r) => sources[r]));
+  return {
+    ...rest,
+    refs,
+    status: bad.length || reason ? "unchecked" : "checked",
+    badNumbers: bad.length ? bad : undefined,
+    ...(reason ? { reason } : {}),
+  };
+}
+
+// Counting words a model writes instead of digits ("four centres"). "one" is left out: "one boy said…" is not a count.
+const WORDS = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+  "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+const WORD_NUM = new RegExp(`\\b(${WORDS.join("|")})\\b(?!-)`, "gi");
+
+/** Number words in a sentence, with their value. "two-thirds" and the like are skipped. */
+export function wordNumbersIn(s: string) {
+  return [...s.matchAll(WORD_NUM)].map((m) => ({ word: m[1], value: String(WORDS.indexOf(m[1].toLowerCase()) + 2) }));
+}
+
+/**
+ * A line that puts two period totals side by side when those totals cover a different number of places
+ * (150 children in Jan from 7 centres, 182 in Mar from 8) makes growth look bigger or smaller than it is.
+ * The like-for-like figures in the same source are the fair comparison.
+ */
+function mixedBase(nums: string[], cited: Source[]): Claim["reason"] {
+  for (const s of cited) {
+    if (!s.totals || s.totals.length < 2) continue;
+    const has = (v: number) => nums.some((n) => sameNumber(n, String(v)));
+    // Each number the line uses, with how many places it covers: month totals, and the like-for-like pair.
+    const used = s.totals.filter((t) => has(t.value)).map((t) => ({ period: t.period, places: t.reported }));
+    const like = s.figure?.like;
+    if (like && has(like.a)) used.push({ period: like.from, places: like.places });
+    if (like && has(like.b)) used.push({ period: like.to, places: like.places });
+    // Two figures from different sets of places in one line ("78 … compared to 90"), whatever months it names.
+    if (new Set(used.map((u) => u.places)).size > 1) return "mixed-base";
+  }
+  return undefined;
 }
 
 const norm = (s: string) =>

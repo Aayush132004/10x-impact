@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildSources, toReport } from "../lib/build";
 import { parseNotes, summariseNotes } from "../lib/notes";
+import { SYSTEM_PROMPT, systemPrompt } from "../lib/prompt";
 import { SAMPLE_NOTES, SAMPLE_SHEET } from "../lib/sample";
 import { describeSheet, parseSheet } from "../lib/sheet";
 import { checkClaim, verifyReport } from "../lib/verify";
@@ -13,6 +14,59 @@ test("sample data is parsed into messages and rows", () => {
   assert.equal(src.messages.length, 24);
   assert.equal(src.rows.length, 23);
   assert.match(src.messages[17].label, /10 Mar · Rahul/);
+});
+
+test("comparing totals that cover a different number of centres is flagged; like-for-like is not", () => {
+  const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
+  const t = enrolled.totals!;
+  const a = t[0];
+  const b = t[t.length - 1];
+  assert.notEqual(a.reported, b.reported, "sample data should have a centre missing in one month");
+  const unfair = checkClaim({ text: `Enrolment grew from ${a.value} to ${b.value}.`, refs: [enrolled.id] }, src.map);
+  assert.equal(unfair.status, "unchecked");
+  assert.equal(unfair.reason, "mixed-base");
+  // A like-for-like figure (7 centres) put next to a month total (8 centres) is just as unfair.
+  const mixed = checkClaim({ text: "78 sessions were held in March, compared to 90 in January.", refs: [src.list.find((s) => s.label.endsWith("sessions held"))!.id] }, src.map);
+  assert.equal(mixed.reason, "mixed-base");
+  const fair = checkClaim({ text: "In the 7 centres we can compare, enrolment grew from 132 to 182 (+37.9%).", refs: [enrolled.id] }, src.map);
+  assert.equal(fair.status, "checked");
+  assert.equal(fair.reason, undefined);
+});
+
+test("Hindi: the prompt keeps digits, Devanagari digits are still checked, gaps are in Hindi", () => {
+  assert.match(systemPrompt("hi"), /0-9 digits/);
+  assert.equal(systemPrompt("en"), SYSTEM_PROMPT);
+  const hiSrc = buildSources(SAMPLE_NOTES, SAMPLE_SHEET, "hi");
+  assert.match(hiSrc.gaps[0].text, /पंक्ति नहीं है/);
+  const enrolled = hiSrc.list.find((s) => s.label.endsWith("children enrolled"))!;
+  const r = toReport({ did: [{ text: "७ सेंटर में नामांकन १३२ से १८२ हुआ।", refs: [enrolled.id] }] }, []);
+  assert.equal(r.did[0].text, "7 सेंटर में नामांकन 132 से 182 हुआ।");
+  assert.equal(checkClaim(r.did[0], hiSrc.map).status, "checked");
+});
+
+test("source ids written as words are reworded, not left in the text", () => {
+  const r = toReport(
+    {
+      did: [{ text: "Message W18 says Yerawada has 35 kids.", refs: ["W18"] }],
+      questions: [
+        { question: "Why?", why: "C7 shows a 13.1-point decline, but the data give no reason.", refs: ["C7"] },
+        { question: "How?", why: "Messages W14 and W23 note many new children.", refs: ["W14"] },
+      ],
+    },
+    [],
+  );
+  assert.equal(r.did[0].text, "A message says Yerawada has 35 kids.");
+  assert.equal(r.questions[0].why, "The data show a 13.1-point decline, but the data give no reason.");
+  assert.equal(r.questions[1].why, "Messages note many new children.");
+});
+
+test("number words are checked like digits", () => {
+  const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
+  assert.equal(checkClaim({ text: "Seven centres sent data both months.", refs: [enrolled.id] }, src.map).status, "checked");
+  const bad = checkClaim({ text: "Four centres finished endline tests.", refs: [enrolled.id] }, src.map);
+  assert.equal(bad.status, "unchecked");
+  assert.deepEqual(bad.badNumbers, ["Four"]);
+  assert.equal(checkClaim({ text: "One boy said he reads the paper now.", refs: [enrolled.id] }, src.map).status, "no-numbers");
 });
 
 test("growth is calculated like-for-like in code", () => {

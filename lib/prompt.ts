@@ -1,4 +1,16 @@
-import type { Source } from "./types";
+import type { Lang, Source } from "./types";
+
+// Hindi: the report reads in simple Hindi, but numbers stay as 0-9 digits so the checker can read them,
+// and quotes stay exactly as the team wrote them.
+const HINDI = `
+
+LANGUAGE
+Write "title", "period", every "text", "question", "why" and "who" in simple, everyday Hindi (Devanagari script), the way a field coordinator talks, not formal or Sanskrit-heavy Hindi.
+- Write every number as 0-9 digits (e.g. 37.9%, 182), never in words and never in Devanagari digits.
+- Keep place names and programme names as they are written in the sources.
+- Copy each "quote" exactly as written in its message, even if it is in English or Hinglish.`;
+
+export const systemPrompt = (lang: Lang) => SYSTEM_PROMPT + (lang === "hi" ? HINDI : "");
 
 export const SYSTEM_PROMPT = `You write a one-page programme update for a small NGO, for a programme manager who is not technical.
 
@@ -11,7 +23,7 @@ You are given numbered SOURCES from the team's own data:
 HARD RULES
 1. Use only what is in the sources. Never invent a number, name, place, event or outcome.
 2. Never do arithmetic yourself. Any total, percentage or change must be copied from a C source. If the figure you want is not there, say it without a number or list it as missing.
-3. To compare two periods, use the like-for-like figures in a C source. Plain totals may not cover the same places in both periods, so never compare them with each other.
+3. To compare two periods, use the like-for-like figures in a C source, and say they cover the same places (e.g. "in the 7 centres that reported both months"). Month totals marked "NOT comparable" must never be put side by side, listed month after month, or turned into a change.
 4. Keep each number's exact meaning from its source: "planned" is not "held", and "enrolled" is not "attending".
 5. Every line that contains a number must cite, in "refs", the source ids where that exact number appears. Source ids go only in "refs", never in the text.
 6. Do not claim cause and effect ("the clubs improved reading") unless a source says so. Describe what the data shows, and put uncertainty in "missing" or "questions".

@@ -6,13 +6,13 @@
     "refs": ["C3", "C9"]
   },
   "did": [
-    { "text": "Centres held 90 sessions in January, 87 in February and 67 in March.", "refs": ["C2"] },
+    { "text": "Sessions held fell from 78 in January to 67 in March in the 7 centres that reported both months (Kothrud's March numbers are not in yet).", "refs": ["C2"] },
     { "text": "In the 7 centres we can compare, the share of planned sessions that actually happened fell from 92.9% to 79.8%.", "refs": ["C7"] },
     { "text": "Viman Nagar held only 2 of 12 planned sessions in March after its volunteer left; sessions are paused until a replacement is found.", "refs": ["S19", "W16", "W17"] },
     { "text": "Library boxes with 60 new books each reached Kondhwa and Pimpri, and Warje held a parents' meeting attended by 14 parents.", "refs": ["W11", "W5"] }
   ],
   "reached": [
-    { "text": "Enrolment grew from 150 children in January to 182 in March (Kothrud's March numbers are not in yet).", "refs": ["C3"] },
+    { "text": "Enrolment grew from 132 children in January to 182 in March in the same 7 centres, a 37.9% rise.", "refs": ["C3"] },
     { "text": "On a typical session day, the share of enrolled children who came fell from 78.0% to 66.5%.", "refs": ["C8"] },
     { "text": "Word is spreading: Hadapsar reports 4 new children from the settlement near the canal, and Warje's room is now crowded.", "refs": ["W8", "W9"] }
   ],

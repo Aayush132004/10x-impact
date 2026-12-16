@@ -1,4 +1,4 @@
-import type { Source } from "./types";
+import type { Figure, Lang, Source } from "./types";
 
 export type Sheet = { headers: string[]; rows: string[][] };
 
@@ -87,7 +87,8 @@ export function describeSheet(sheet: Sheet): SheetSummary {
  * Produces "calc" sources (totals, rates, like-for-like change) and
  * "gap" sources (blank cells, centres that did not report).
  */
-export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } {
+export function analyseSheet(sheet: Sheet, lang: Lang = "en"): { calcs: Source[]; gaps: Source[] } {
+  const hi = lang === "hi";
   const { headers, rows } = sheet;
   if (!rows.length) return { calcs: [], gaps: [] };
 
@@ -105,7 +106,7 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
   const addCalc = (text: string, label: string) =>
     calcs.push({ id: `C${calcs.length + 1}`, kind: "calc", label, text });
   const addGap = (text: string) =>
-    gaps.push({ id: `G${gaps.length + 1}`, kind: "gap", label: "Gap found in spreadsheet", text });
+    gaps.push({ id: `G${gaps.length + 1}`, kind: "gap", label: hi ? "शीट में कमी" : "Gap found in spreadsheet", text });
 
   const first = periods[0];
   const last = periods[periods.length - 1];
@@ -114,24 +115,38 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
   // --- totals per period, plus like-for-like change between first and last period
   for (const j of numCols) {
     const name = pretty(headers[j]);
+    const totals: { period: string; value: number; reported: number }[] = [];
     const parts = periods.map((p) => {
       const vals = rowsIn(p).map((r) => num(r[j])).filter((v): v is number => v !== null);
       if (!vals.length) return `${p}: no data`;
+      totals.push({ period: p, value: sum(vals), reported: vals.length });
       return `${p}: ${fmt(sum(vals))} (${vals.length} of ${groups.length || rows.length} ${groupWord}s reported)`;
     });
     const avg = /avg|average|mean/i.test(headers[j]);
-    let text = `${avg ? `Combined ${name} (added across ${groupWord}s)` : `Total ${name}`} — ${parts.join("; ")}.`;
+    let like: Figure["like"];
+    const label = avg ? `Combined ${name} (added across ${groupWord}s)` : `Total ${name}`;
+    // When different numbers of places reported each month, the month totals cannot be compared.
+    // The like-for-like figure goes first so the model reaches for it, and the totals say why not to compare them.
+    const uneven = new Set(totals.map((x) => x.reported)).size > 1;
+    let text = `${label} — ${parts.join("; ")}.`;
     if (multi && groupCol >= 0) {
       const both = groups.filter((gr) => valueOf(rowsIn(first), gr, j) !== null && valueOf(rowsIn(last), gr, j) !== null);
       if (both.length) {
         const a = sum(both.map((gr) => valueOf(rowsIn(first), gr, j)!));
         const b = sum(both.map((gr) => valueOf(rowsIn(last), gr, j)!));
         const ch = a ? ((b - a) / a) * 100 : null;
-        text += ` Like-for-like (${both.length} ${groupWord}s with data in both ${first} and ${last}): ${fmt(a)} → ${fmt(b)}`;
-        text += ch === null ? "." : `, a change of ${ch >= 0 ? "+" : ""}${ch.toFixed(1)}%.`;
+        const lfl =
+          `Like-for-like (${both.length} ${groupWord}s with data in both ${first} and ${last}): ${fmt(a)} → ${fmt(b)}` +
+          (ch === null ? "." : `, a change of ${ch >= 0 ? "+" : ""}${ch.toFixed(1)}%.`);
+        text = uneven
+          ? `${label}. To compare ${first} with ${last}, use only this: ${lfl} Month totals, NOT comparable with each other because different numbers of ${groupWord}s reported — ${parts.join("; ")}.`
+          : `${text} ${lfl}`;
+        like = { from: first, to: last, a, b, change: ch, places: both.length };
       }
     }
     addCalc(text, `Calculated from spreadsheet · ${name}`);
+    const figure: Figure = { name, average: avg, of: groups.length || rows.length, place: groupWord, like };
+    Object.assign(calcs[calcs.length - 1], { totals, figure });
   }
 
   // --- rates: column A as a share of column B. Only when the names share a word, A ≤ B in every
@@ -186,7 +201,7 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
     for (const p of periods) {
       const present = new Set(rowsIn(p).map(g));
       const absent = groups.filter((gr) => !present.has(gr));
-      if (absent.length) addGap(`No row at all for ${list(absent)} in ${p}.`);
+      if (absent.length) addGap(hi ? `${p} में ${list(absent, "और")} की कोई पंक्ति नहीं है।` : `No row at all for ${list(absent)} in ${p}.`);
     }
   }
   for (const p of periods) {
@@ -196,12 +211,21 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
       const blank = rs.filter((r) => r[j] === "");
       if (!blank.length) continue;
       if (blank.length === rs.length && rs.length > 1) {
-        addGap(`${cap(pretty(headers[j]))} is blank for every ${groupWord} in ${p}.`);
+        addGap(
+          hi
+            ? `${p} में हर ${groupWord} के लिए "${pretty(headers[j])}" खाली है।`
+            : `${cap(pretty(headers[j]))} is blank for every ${groupWord} in ${p}.`,
+        );
       } else {
         for (const r of blank) perGroup.set(g(r), [...(perGroup.get(g(r)) ?? []), pretty(headers[j])]);
       }
     }
-    for (const [gr, cols] of perGroup) addGap(`${gr || "A row"}, ${p}: ${list(cols)} ${cols.length > 1 ? "are" : "is"} blank.`);
+    for (const [gr, cols] of perGroup)
+      addGap(
+        hi
+          ? `${gr || "एक पंक्ति"}, ${p}: ${list(cols.map((c) => `"${c}"`), "और")} खाली ${cols.length > 1 ? "हैं" : "है"}।`
+          : `${gr || "A row"}, ${p}: ${list(cols)} ${cols.length > 1 ? "are" : "is"} blank.`,
+      );
   }
 
   return { calcs, gaps };
@@ -215,4 +239,5 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
 const unique = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const list = (xs: string[], and = "and") =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs[xs.length - 1]}`;

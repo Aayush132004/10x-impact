@@ -1,68 +1,64 @@
 "use client";
 
 import { useState } from "react";
+import { REPORT_STRINGS, useLang, type ReportStrings } from "@/lib/i18n";
 import type { Claim, ReportResponse, Source } from "@/lib/types";
-import { Icon, type IconName } from "./Icons";
+import { Icon } from "./Icons";
 
-const KIND_ICON: Record<Source["kind"], IconName> = { message: "chat", row: "row", calc: "calc", gap: "row" };
+const fmt = (v: number) => (Number.isInteger(v) ? v.toLocaleString("en-IN") : v.toFixed(1));
 
-/** Short text for the tag next to a line: "WhatsApp 4 Mar", "Row 20", "Total sessions held". */
-const tagLabel = (s: Source) => {
-  if (s.kind === "message") {
-    const [a, b] = s.label.split(" · ");
-    return a === "WhatsApp" && b ? `WhatsApp ${b}` : a;
-  }
-  if (s.kind === "row") return s.label.replace("Spreadsheet row", "Row");
-  if (s.kind === "calc") {
-    const m = s.label.split(" · ").pop() ?? "";
-    return m.includes(" as a share of ") ? `% ${m.split(" as a share of ")[0]}` : `Total ${m}`;
-  }
-  return "Sheet gap";
-};
-
-const slipHead = (s: Source) =>
-  s.kind === "calc"
-    ? "Worked out by the app from your spreadsheet, not by AI"
-    : s.kind === "gap"
-      ? "Found by the app in your spreadsheet, not by AI"
-      : s.label;
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
-
-const SCORE_RING = "M66 7c30-1 54 12 54 31 0 20-25 35-57 35C31 73 8 59 9 39 10 21 33 6 71 8";
+/** Why a line is marked "Check", in plain words. */
+function checkText(c: Claim, R: ReportStrings) {
+  const parts: string[] = [];
+  if (c.badNumbers?.length) parts.push(c.refs.length ? R.checkMissing(c.badNumbers) : R.checkNoSource(c.badNumbers));
+  if (c.reason === "mixed-base") parts.push(R.checkMixed);
+  return parts.join(" ");
+}
 
 export default function ReportView({ data, onEdit }: { data: ReportResponse; onEdit: () => void }) {
+  const { lang: uiLang, t } = useLang();
   const { report: r, sources, counts } = data;
+  const lang = data.lang ?? "en";
+  const R = REPORT_STRINGS[lang];
   const [open, setOpen] = useState<string | null>(null);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
+  const [showSources, setShowSources] = useState(false);
 
-  const checked = counts.numbersChecked;
   const flagged = counts.numbersFlagged;
-  const total = checked + flagged;
-  const scoreLabel = `${checked} of ${total} lines with numbers were found in your data`;
+  const codeGaps = new Set(Object.values(sources).filter((s) => s.kind === "gap").map((s) => s.id));
 
-  // ---- render helpers (plain functions, so each line keeps its own state-free markup)
+  // ---- footnotes: every source the report points to gets a number, in reading order.
+  // A gap found by code is shown word for word in "What we don't know yet", so it needs no footnote.
+  const order: string[] = [];
+  const cite = (refs: string[]) => refs.forEach((x) => sources[x] && !codeGaps.has(x) && !order.includes(x) && order.push(x));
+  [r.headline, ...r.did, ...r.reached, ...r.changed].forEach((c) => cite(c.refs));
+  r.stories.forEach((s) => cite([s.ref]));
+  r.missing.forEach((c) => cite(c.refs));
+  r.questions.forEach((q) => cite(q.refs));
 
-  const tags = (id: string, refs: string[]) => {
-    const known = refs.filter((ref) => sources[ref]);
+  // ---- key figures: totals the report talks about, worked out by code (never the AI's own numbers)
+  const figures = order
+    .map((id) => sources[id])
+    .filter((s): s is Source & { figure: NonNullable<Source["figure"]> } => !!s.figure && !s.figure.average && !!s.totals?.length)
+    .slice(0, 3);
+
+  const notes = (key: string, refs: string[]) => {
+    const known = refs.filter((x) => order.includes(x));
     if (!known.length) return null;
     return (
-      <span className="tags">
-        {known.map((ref) => {
-          const key = `${id}:${ref}`;
-          const s = sources[ref];
+      <span className="fn-group">
+        {known.map((x) => {
+          const k = `${key}:${x}`;
           return (
             <button
-              key={ref}
+              key={x}
               type="button"
-              className="tag"
-              aria-expanded={open === key}
-              title="See where this comes from"
-              onClick={() => setOpen(open === key ? null : key)}
+              className="fn"
+              aria-expanded={open === k}
+              aria-label={`${R.sources} ${order.indexOf(x) + 1}`}
+              onClick={() => setOpen(open === k ? null : k)}
             >
-              <Icon name={KIND_ICON[s.kind]} />
-              {tagLabel(s)}
+              {order.indexOf(x) + 1}
             </button>
           );
         })}
@@ -70,97 +66,55 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
     );
   };
 
-  const slip = (id: string, refs: string[]) => {
-    const ref = refs.find((x) => open === `${id}:${x}` && sources[x]);
-    if (!ref) return null;
-    const s = sources[ref];
+  const slip = (key: string, refs: string[]) => {
+    const x = refs.find((y) => open === `${key}:${y}` && sources[y]);
+    if (!x) return null;
+    const s = sources[x];
     return (
       <span className="slip">
-        <span className="slip-head">{slipHead(s)}</span>
+        <span className="slip-head">
+          {order.indexOf(x) + 1}. {s.kind === "calc" ? R.calcHead : s.kind === "gap" ? R.gapHead : s.label}
+        </span>
         <span className="slip-text">{s.text}</span>
       </span>
     );
   };
 
-  // Teacher's marks in the margin: a blue tick when every number was found, a red "?" when not.
-  const marginMark = (c: Claim) =>
-    c.status === "checked" ? (
-      <>
-        <Icon name="tick" className="mm tick" />
-        <span className="sr-only">Numbers found in your data. </span>
-      </>
-    ) : c.status === "unchecked" ? (
-      <>
-        <span className="mm qm" aria-hidden="true">
-          ?
-        </span>
-        <span className="sr-only">Needs checking. </span>
-      </>
-    ) : null;
-
-  const flagNote = (c: Claim) =>
-    c.status === "unchecked" ? (
-      <span className="flag-note">
-        {c.refs.length
-          ? `Please check: we couldn’t find ${andList(c.badNumbers ?? [])} in the data this line points to. Fix or remove it before you share.`
-          : `Please check: this line has a number (${andList(c.badNumbers ?? [])}) but does not point to any of your data. Fix or remove it before you share.`}
-      </span>
-    ) : null;
-
-  const line = (c: Claim, id: string, highlight = false) => (
-    <li key={id} className="claim" data-status={c.status}>
-      {marginMark(c)}
-      <span className="claim-text">{highlight ? <mark>{c.text}</mark> : c.text}</span>
-      {tags(id, c.refs)}
-      {flagNote(c)}
-      {slip(id, c.refs)}
-    </li>
+  const line = (c: Claim, key: string, Tag: "li" | "p" = "li", cls = "") => (
+    <Tag key={key} className={`claim ${cls}`} data-check={c.status === "unchecked" || undefined}>
+      {c.status === "unchecked" && <span className="check-mark">{R.check}</span>}
+      <span className="claim-text">{c.text}</span>
+      {notes(key, c.refs)}
+      {c.status === "unchecked" && <span className="check-note">{checkText(c, R)}</span>}
+      {slip(key, c.refs)}
+    </Tag>
   );
 
-  const section = (title: string, items: Claim[], key: string, highlight = false) =>
+  const section = (title: string, items: Claim[], key: string) =>
     items.length ? (
       <section className="sec">
         <h3>{title}</h3>
-        <ul className="lines">{items.map((c, i) => line(c, `${key}${i}`, highlight))}</ul>
+        <ul className="lines">{items.map((c, i) => line(c, `${key}${i}`))}</ul>
       </section>
-    ) : null;
-
-  const score = (cls: string) =>
-    total > 0 ? (
-      <div className={`score ${cls}`} role="img" aria-label={scoreLabel}>
-        <span className="score-ring">
-          <svg viewBox="0 0 128 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path d={SCORE_RING} />
-          </svg>
-          <span className="score-num">
-            {checked}/{total}
-          </span>
-        </span>
-        {cls === "desk" && <span className="score-label">numbers found</span>}
-      </div>
     ) : null;
 
   // ---- sharing
 
   function whatsappText() {
-    const flag = (c: Claim) => (c.status === "unchecked" ? " (to check)" : "");
-    const list = (t: string, xs: Claim[]) => (xs.length ? [`*${t}*`, ...xs.map((c) => `• ${c.text}${flag(c)}`), ""] : []);
+    const mark = (c: Claim) => (c.status === "unchecked" ? ` (${R.check.toLowerCase()})` : "");
+    const list = (title: string, xs: Claim[]) => (xs.length ? [`*${title}*`, ...xs.map((c) => `• ${c.text}${mark(c)}`), ""] : []);
     return [
       `*${r.title}*`,
       ...(r.period ? [`_${r.period}_`] : []),
       "",
-      ...(r.headline.text ? [r.headline.text + flag(r.headline), ""] : []),
-      ...list("What we did", r.did),
-      ...list("Who we reached", r.reached),
-      ...list("What changed", r.changed),
-      ...(r.stories.length
-        ? ["*Voices from the field*", ...r.stories.map((s) => `• “${s.quote}” (${s.who}${s.exact ? "" : ", reworded"})`), ""]
-        : []),
-      ...list("What we don't know yet", r.missing),
-      ...(r.questions.length ? ["*Questions for the team*", ...r.questions.map((q) => `• ${q.question}`), ""] : []),
-      flagged
-        ? "_Written with AI from our own updates. Numbers come from our data, except in lines marked (to check)._"
-        : "_Written with AI from our own updates. Every number comes from our data._",
+      ...(r.headline.text ? [r.headline.text + mark(r.headline), ""] : []),
+      ...list(R.did, r.did),
+      ...list(R.reached, r.reached),
+      ...list(R.changed, r.changed),
+      ...(r.stories.length ? [`*${R.voices}*`, ...r.stories.map((s) => `• “${s.quote}” (${s.who}${s.exact ? "" : `, ${R.reworded}`})`), ""] : []),
+      ...list(R.gaps, r.missing),
+      ...(r.questions.length ? [`*${R.questions}*`, ...r.questions.map((q) => `• ${q.question}`), ""] : []),
+      R.whatsappFoot(flagged > 0),
     ].join("\n");
   }
 
@@ -174,172 +128,150 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
     setTimeout(() => setCopy("idle"), 4000);
   }
 
-  const copyLabel = copy === "done" ? "Copied" : "Copy for WhatsApp";
+  const today = new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div className="report">
-      {data.notice && <p className="banner hl notice">{data.notice}</p>}
-
-      <div className="mobile-summary">
-        {score("small")}
-        <p>
-          {total === 0 ? (
-            "This report has no numbers to check."
-          ) : (
-            <>
-              <strong>
-                {checked} of {total}
-              </strong>{" "}
-              lines with numbers were found in your data.{" "}
-              {flagged > 0 && (
-                <strong className="pen-text">
-                  {plural(flagged, "line")} {flagged === 1 ? "needs" : "need"} checking.
-                </strong>
-              )}
-            </>
-          )}
-        </p>
+      <div className="toolbar">
+        <button type="button" className="btn ghost" onClick={onEdit}>
+          <Icon name="back" />
+          {t.back}
+        </button>
+        <span className="toolbar-share">
+          <button type="button" className="btn primary" onClick={copyForWhatsApp}>
+            <Icon name={copy === "done" ? "tick" : "copy"} />
+            {copy === "done" ? t.copied : t.copy}
+          </button>
+          <button type="button" className="btn secondary" onClick={() => window.print()} title={t.pdfHint}>
+            <Icon name="download" />
+            {t.pdf}
+          </button>
+        </span>
       </div>
 
-      <div className="report-layout">
-        <article className="page" aria-labelledby="report-title">
-          <header className="page-head">
-            <div className="page-title">
-              <p className="kicker">{r.period || "Programme update"}</p>
-              <h2 id="report-title">{r.title}</h2>
-            </div>
-            {score("desk")}
-          </header>
+      {data.notice && <p className="notice">{data.notice}</p>}
+      {flagged > 0 && <p className="to-check">{t.toCheck(flagged)}</p>}
 
-          {r.headline.text && (
-            <p className="claim lead" data-status={r.headline.status}>
-              {marginMark(r.headline)}
-              <span className="claim-text">{r.headline.text}</span>
-              {tags("h", r.headline.refs)}
-              {flagNote(r.headline)}
-              {slip("h", r.headline.refs)}
-            </p>
-          )}
-
-          {section("What we did", r.did, "d")}
-          {section("Who we reached", r.reached, "r")}
-          {section("What changed", r.changed, "c")}
-
-          {r.stories.length > 0 && (
-            <section className="sec">
-              <h3>Voices from the field</h3>
-              <ul className="lines voices">
-                {r.stories.map((s, i) => (
-                  <li key={i}>
-                    <figure className="voice">
-                      <blockquote>“{s.quote}”</blockquote>
-                      <figcaption>
-                        <span>
-                          {s.who}
-                          {!s.exact && " · reworded, not their exact words"}
-                        </span>
-                        {tags(`s${i}`, [s.ref])}
-                      </figcaption>
-                    </figure>
-                    {slip(`s${i}`, [s.ref])}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {section("What we don’t know yet", r.missing, "m", true)}
-
-          {r.questions.length > 0 && (
-            <section className="sec">
-              <h3>Questions worth asking</h3>
-              <ol className="lines questions">
-                {r.questions.map((q, i) => (
-                  <li key={i} className="claim">
-                    <span className="qn" aria-hidden="true">
-                      Q{i + 1}
-                    </span>
-                    <strong className="q-text">{q.question}</strong>
-                    <span className="why">
-                      {q.why}
-                      {tags(`q${i}`, q.refs)}
-                    </span>
-                    {slip(`q${i}`, q.refs)}
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-
-          <p className="page-foot">
-            {data.mode === "saved" ? "A saved example, written earlier with AI" : `Written with AI${data.provider ? ` (${data.provider})` : ""}`}{" "}
-            from {plural(counts.messages, "message")} and {plural(counts.rows, "spreadsheet row")}. Totals and percentages were
-            worked out by the app, not by AI.
-          </p>
-        </article>
-
-        <aside className="share" aria-labelledby="share-title">
-          <h2 id="share-title">Before you share</h2>
-          <ul className="share-list">
-            <li>
-              <Icon name="tick" className="ok" />
-              <span>
-                <strong>{plural(checked, "line")}</strong> with numbers found in your data
-              </span>
-            </li>
-            <li>
-              <span className="qm" aria-hidden="true">
-                ?
-              </span>
-              <span>
-                <strong>{plural(flagged, "line")}</strong> {flagged === 1 ? "needs" : "need"} checking
-              </span>
-            </li>
-            <li>
-              <span className="hl-swatch" aria-hidden="true" />
-              <span>
-                <strong>{plural(r.missing.length, "thing")}</strong> we don’t know yet
-              </span>
-            </li>
-          </ul>
-          <div className="share-actions">
-            <button type="button" className="btn primary wide desk-only" onClick={copyForWhatsApp}>
-              <Icon name={copy === "done" ? "tick" : "copy"} />
-              {copyLabel}
-            </button>
-            <button type="button" className="btn secondary wide desk-only" onClick={() => window.print()}>
-              <Icon name="download" />
-              Save as PDF
-            </button>
-            <button type="button" className="btn ghost wide" onClick={onEdit}>
-              <Icon name="pencil" />
-              Change my data
-            </button>
+      <article className="page" lang={lang} aria-labelledby="report-title">
+        <header className="letterhead">
+          <div>
+            <h2 id="report-title">{r.title}</h2>
+            {r.period && <p className="period">{r.period}</p>}
           </div>
-          <p className="share-hint">
-            A tick means a line’s numbers are in your data. Tap its tag to check the sentence says the same thing. “Save as
-            PDF” opens your print window: choose “Save as PDF” there.
-          </p>
-        </aside>
-      </div>
+          <p className="prepared">{R.prepared(today)}</p>
+        </header>
 
-      <div className="mobile-bar">
-        <button type="button" className="btn primary" onClick={copyForWhatsApp}>
-          <Icon name={copy === "done" ? "tick" : "copy"} />
-          {copyLabel}
-        </button>
-        <button type="button" className="btn secondary" aria-label="Save as PDF" onClick={() => window.print()}>
-          <Icon name="download" />
-          PDF
-        </button>
-      </div>
+        {r.headline.text && line(r.headline, "h", "p", "lead")}
 
-      <p className="toast" role="status" data-kind={copy}>
-        {copy === "done"
-          ? "Copied. Now paste it in your WhatsApp group."
-          : copy === "failed"
-            ? "Your browser did not allow copying. Select the report text and copy it yourself."
-            : ""}
+        {figures.length > 0 && (
+          <section className="figures" aria-label={R.keyFigures}>
+            {figures.map((s) => {
+              const f = s.figure;
+              const last = s.totals![s.totals!.length - 1];
+              const like = f.like;
+              return (
+                <div key={s.id} className="figure">
+                  <span className="fig-num">{fmt(like ? like.b : last.value)}</span>
+                  <span className="fig-name">
+                    {f.name}
+                    {notes(`f${s.id}`, [s.id])}
+                  </span>
+                  <span className="fig-sub">
+                    {like ? (
+                      <>
+                        {like.change !== null && (
+                          <strong>
+                            {like.change >= 0 ? "+" : ""}
+                            {like.change.toFixed(1)}%{" "}
+                          </strong>
+                        )}
+                        {R.inPlaces(like.places, f.place, like.from, like.to)}
+                      </>
+                    ) : (
+                      R.totalIn(last.period, last.reported, f.of, f.place)
+                    )}
+                  </span>
+                  {slip(`f${s.id}`, [s.id])}
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        {section(R.did, r.did, "d")}
+        {section(R.reached, r.reached, "r")}
+        {section(R.changed, r.changed, "c")}
+
+        {r.stories.length > 0 && (
+          <section className="sec">
+            <h3>{R.voices}</h3>
+            {r.stories.map((s, i) => (
+              <figure key={i} className="voice">
+                <blockquote>“{s.quote}”</blockquote>
+                <figcaption>
+                  {s.who}
+                  {!s.exact && ` · ${R.reworded}`}
+                  {notes(`s${i}`, [s.ref])}
+                </figcaption>
+                {slip(`s${i}`, [s.ref])}
+              </figure>
+            ))}
+          </section>
+        )}
+
+        {r.missing.length > 0 && (
+          <section className="sec gaps">
+            <h3>{R.gaps}</h3>
+            <p className="gaps-note">{R.gapsNote}</p>
+            <ul className="lines">{r.missing.map((c, i) => line(c, `m${i}`))}</ul>
+          </section>
+        )}
+
+        {r.questions.length > 0 && (
+          <section className="sec">
+            <h3>{R.questions}</h3>
+            <ol className="lines questions">
+              {r.questions.map((q, i) => (
+                <li key={i} className="claim">
+                  <strong className="q-text">{q.question}</strong>
+                  <span className="why">
+                    {q.why}
+                    {notes(`q${i}`, q.refs)}
+                  </span>
+                  {slip(`q${i}`, q.refs)}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {order.length > 0 && (
+          // Folded on screen (each number already opens its own source); always printed in full.
+          <section className="sec sources" data-open={showSources || undefined}>
+            <h3>
+              <button type="button" className="sources-toggle" aria-expanded={showSources} onClick={() => setShowSources(!showSources)}>
+                {R.sources} ({order.length})
+              </button>
+            </h3>
+            <ol>
+              {order.map((x) => {
+                const s = sources[x];
+                return (
+                  <li key={x}>
+                    <span className="src-label">{s.kind === "calc" ? R.calcHead : s.label}</span>
+                    <span className="src-text">{s.text}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        <p className="page-foot">{R.madeBy(data.mode === "live", data.provider, counts.messages, counts.rows)}</p>
+      </article>
+
+      <p className="toast" role="status" data-kind={copy} lang={uiLang}>
+        {copy === "done" ? t.copiedToast : copy === "failed" ? t.copyFailed : ""}
       </p>
     </div>
   );
