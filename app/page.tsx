@@ -3,20 +3,8 @@ import DisplayMenu from "@/components/DisplayMenu";
 import { Icon } from "@/components/Icons";
 import { t } from "@/lib/strings";
 
-// The landing page. Every message, row and number on it comes from the made-up example data
-// (data/sample-*), worked out by the same code the app uses, so the page claims nothing the app can't show.
-
-const CHAT = [
-  { who: "Rahul, Yerawada", when: "10 Mar", text: "Yerawada now 35 kids! We need one more volunteer here" },
-  { who: "Sana, Hadapsar", when: "17 Mar", text: "Hadapsar endline test not done yet, exams in the school this week. Will try after Holi" },
-  { who: "Meena, Programme Lead", when: "21 Mar", text: "Kothrud coordinator on leave, no March data from Kothrud yet" },
-];
-
-const SHEET: [string, string, string][] = [
-  ["Yerawada", "12", "11"],
-  ["Hadapsar", "9", ""],
-  ["Viman Nagar", "2", "6"],
-];
+// The landing page. The report shown on it is taken word for word from the saved example report
+// (data/sample-report.json), which the app made from the made-up example data.
 
 export default function Landing() {
   return (
@@ -36,15 +24,13 @@ export default function Landing() {
       </header>
 
       <main>
-        {/* ---- the hook */}
+        {/* ---- the promise */}
         <section className="wrap lp-hero" aria-labelledby="lp-title">
           <div className="lp-hero-text">
-            <h1 id="lp-title">
-              Your team already wrote this quarter’s report. It’s buried in a WhatsApp group and a spreadsheet.
-            </h1>
+            <h1 id="lp-title">From a busy WhatsApp group to a report your funders will read.</h1>
             <p className="lp-lede">
-              Field notes to report turns the two into an honest one-page update for your funders. The app does the maths, AI
-              writes the words, and every number is checked against your own data before you share it.
+              Add your team’s WhatsApp chat and your Excel sheet. In under a minute you get a clear one-page programme update,
+              written in plain English, ready to share.
             </p>
             <div className="lp-cta">
               <Link className="btn primary big" href="/make">
@@ -55,44 +41,42 @@ export default function Landing() {
                 Download the example files
               </a>
             </div>
-            <p className="lp-small">No sign-up. Starts with example data, so you can try it in a minute.</p>
+            <p className="lp-small">No sign-up. Try it first with our example data.</p>
           </div>
 
-          <figure className="lp-pile" aria-label="An example of what a team has at the end of a quarter">
-            <figcaption>What you have on 31 March</figcaption>
-            <div className="lp-chat">
-              {CHAT.map((m) => (
-                <p key={m.when} className="lp-bubble">
-                  <span className="lp-who">
-                    {m.who} · {m.when}
-                  </span>
-                  {m.text}
-                </p>
-              ))}
+          <figure className="lp-made" aria-label="An example: two files in, one report out">
+            <div className="lp-inputs" aria-hidden="true">
+              <span className="lp-file">
+                <Icon name="file" />
+                WhatsApp chat
+              </span>
+              <span className="lp-plus">+</span>
+              <span className="lp-file">
+                <Icon name="file" />
+                Excel sheet
+              </span>
             </div>
-            <table className="lp-sheet">
-              <caption>Centres – March</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Centre</th>
-                  <th scope="col">Sessions held</th>
-                  <th scope="col">Reading at level</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SHEET.map(([c, s, r]) => (
-                  <tr key={c}>
-                    <th scope="row">{c}</th>
-                    <td>{s}</td>
-                    <td>{r || <span className="lp-blank">blank</span>}</td>
-                  </tr>
-                ))}
-                <tr className="lp-missing">
-                  <th scope="row">Kothrud</th>
-                  <td colSpan={2}>no row this month</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="lp-paper">
+              <p className="lp-paper-title">After-school reading clubs, Pune</p>
+              <p className="lp-paper-period">Programme update · January–March 2026</p>
+              <p className="lp-paper-h">What we did</p>
+              <p>
+                Library boxes with 60 new books each reached Kondhwa and Pimpri, and Warje held a parents’ meeting attended
+                by 14 parents.<sup className="lp-fn">1</sup>
+              </p>
+              <p className="lp-paper-h">Who we reached</p>
+              <p>
+                Word is spreading: Hadapsar reports 4 new children from the settlement near the canal, and Warje’s room is now
+                crowded.<sup className="lp-fn">2</sup>
+              </p>
+              <p className="lp-paper-h">Voices from the field</p>
+              <blockquote className="lp-quote">
+                “didi ab main akhbaar padh leta hoon” <span>(I can read the newspaper now)</span>
+              </blockquote>
+              <p className="lp-paper-h">Questions worth asking</p>
+              <p>Can we put a back-up volunteer in place for each centre?</p>
+            </div>
+            <figcaption>Part of the example report. The example data is made up.</figcaption>
           </figure>
         </section>
 
@@ -100,170 +84,98 @@ export default function Landing() {
         <section className="lp-band" aria-labelledby="lp-problem">
           <div className="wrap">
             <h2 id="lp-problem" className="lp-h2">
-              Report week, every quarter
+              Writing the report is the hardest part of the work
             </h2>
             <div className="lp-problems">
               <article>
-                <h3>The stories are in the chat</h3>
+                <h3>Updates are everywhere</h3>
                 <p>
-                  The moment a child read a newspaper for the first time is message 19 of a three-month group chat, between
-                  a reminder and a photo. Someone has to scroll back and find it.
+                  Your team shares wins, problems and stories in the WhatsApp group every day. By the end of a quarter it
+                  can run to hundreds of messages.
                 </p>
               </article>
               <article>
-                <h3>The numbers have holes</h3>
+                <h3>Someone loses days to it</h3>
                 <p>
-                  A coordinator goes on leave and a centre misses a month. A test isn’t done because of school exams. Blank
-                  cells are easy to skip, and harder to admit to a funder.
+                  Before every funder report, someone scrolls back through the chat, copies figures from the sheet and
+                  stitches it all into a document.
                 </p>
               </article>
               <article>
-                <h3>A chatbot makes it look finished</h3>
+                <h3>The best stories get lost</h3>
                 <p>
-                  Paste it all into an AI chat and you get a confident paragraph. Some of the numbers will be right. Nothing
-                  tells you which ones.
+                  A child reading her first full page, a parents’ meeting that went well. These moments are what funders
+                  remember, and they are the first to be left out.
                 </p>
               </article>
             </div>
           </div>
-        </section>
-
-        {/* ---- the trap, with the example's real numbers */}
-        <section className="wrap lp-trap" aria-labelledby="lp-trap-title">
-          <h2 id="lp-trap-title" className="lp-h2">
-            The quiet mistake in most reports
-          </h2>
-          <p className="lp-section-lede">
-            In the example data, 8 centres reported in January but only 7 in March, because Kothrud’s numbers never came in.
-            Watch what that does to a simple total.
-          </p>
-          <div className="lp-compare">
-            <div className="lp-side wrong">
-              <p className="lp-side-label">Adding up each month</p>
-              <p className="lp-big">
-                90 <span aria-hidden="true">→</span>
-                <span className="sr-only">to</span> 67
-              </p>
-              <p className="lp-side-sub">sessions held, January to March</p>
-              <p className="lp-verdict">Looks like a 26% drop.</p>
-            </div>
-            <div className="lp-side right">
-              <p className="lp-side-label">The same 7 centres both months</p>
-              <p className="lp-big">
-                78 <span aria-hidden="true">→</span>
-                <span className="sr-only">to</span> 67
-              </p>
-              <p className="lp-side-sub">sessions held, January to March</p>
-              <p className="lp-verdict">A 14.1% drop. Still worth asking about, but half the alarm.</p>
-            </div>
-          </div>
-          <p className="lp-after">
-            It hides good news too: the totals say enrolment rose 21%, but in the same centres it rose <strong>37.9%</strong>.
-            Field notes to report only compares like with like, and marks any line that doesn’t.
-          </p>
         </section>
 
         {/* ---- how it works */}
-        <section className="lp-band" aria-labelledby="lp-how">
-          <div className="wrap">
-            <h2 id="lp-how" className="lp-h2">
-              How it works
-            </h2>
-            <ol className="lp-steps">
-              <li>
-                <h3>Add what you already have</h3>
-                <p>
-                  The chat file WhatsApp exports for you, and your Excel file or a Google Sheet link. No templates, no new
-                  forms, nothing to learn.
-                </p>
-              </li>
-              <li>
-                <h3>The app counts, AI writes</h3>
-                <p>
-                  Totals, percentages and month-to-month changes are worked out by the app. The AI only writes the sentences,
-                  and each one must point to the message or row it came from.
-                </p>
-              </li>
-              <li>
-                <h3>Check, then share</h3>
-                <p>
-                  Every number is looked up in the data it points to. Any line that fails gets a red “Check” mark and the
-                  reason. Then copy it into WhatsApp or save it as a PDF.
-                </p>
-              </li>
-            </ol>
-          </div>
+        <section className="wrap lp-how" aria-labelledby="lp-how">
+          <h2 id="lp-how" className="lp-h2">
+            How it works
+          </h2>
+          <ol className="lp-steps">
+            <li>
+              <h3>Add your files</h3>
+              <p>
+                The chat file WhatsApp exports for you, and your Excel file or a Google Sheet link. No templates, no new
+                forms.
+              </p>
+            </li>
+            <li>
+              <h3>Get your report</h3>
+              <p>
+                In under a minute you have one page: what you did, who you reached, what changed, voices from the field and
+                questions worth asking.
+              </p>
+            </li>
+            <li>
+              <h3>Share it</h3>
+              <p>Copy it straight into WhatsApp, or save it as a PDF for your funder.</p>
+            </li>
+          </ol>
         </section>
 
-        {/* ---- what you get */}
-        <section className="wrap lp-get" aria-labelledby="lp-get-title">
-          <div className="lp-get-text">
-            <h2 id="lp-get-title" className="lp-h2">
-              A report you can stand behind
+        {/* ---- why teams can trust it */}
+        <section className="lp-band" aria-labelledby="lp-why">
+          <div className="wrap">
+            <h2 id="lp-why" className="lp-h2">
+              Made for small teams
             </h2>
-            <ul className="lp-promises">
+            <ul className="lp-features">
               <li>
-                <strong>No invented numbers.</strong> If a figure is not in your data, it does not go in.
+                <h3>Your team’s own words</h3>
+                <p>Stories and quotes come straight from your chat, even when it is in Hinglish.</p>
               </li>
               <li>
-                <strong>Fair comparisons.</strong> Months are only compared across the same centres.
+                <h3>Every line has a source</h3>
+                <p>Tap a small number in the report to see the message or row it came from.</p>
               </li>
               <li>
-                <strong>Gaps said out loud.</strong> Blank cells and missing centres get their own box, so the funder hears
-                it from you.
+                <h3>Works on a phone</h3>
+                <p>Large text and high-contrast settings for reading on the go or outdoors.</p>
               </li>
               <li>
-                <strong>Your team’s own words.</strong> Quotes come from the chat, marked when they are reworded.
-              </li>
-              <li>
-                <strong>Nothing kept.</strong> Your data is not saved by this site. It is sent once to an AI service to write
-                the report.
+                <h3>Nothing kept</h3>
+                <p>Your data is not saved by this site. It is sent once to an AI service to write the report.</p>
               </li>
             </ul>
           </div>
-
-          <figure className="lp-paper" aria-label="Part of an example report">
-            <p className="lp-paper-tag">From the example report (made-up data)</p>
-            <p className="lp-paper-h">What we did</p>
-            <p className="lp-line">
-              Sessions held fell from 78 in January to 67 in March in the 7 centres that reported both months.
-              <sup className="lp-fn">1</sup>
-            </p>
-            <p className="lp-line flagged">
-              <span className="lp-check">Check</span>
-              Sessions held fell from 90 in January to 67 in March.
-              <span className="lp-check-note">
-                This compares totals that cover a different number of places. Use the figures for the same places in both
-                months.
-              </span>
-            </p>
-            <p className="lp-paper-h">Voices from the field</p>
-            <blockquote className="lp-quote">
-              “didi ab main akhbaar padh leta hoon” <span>(I can read the newspaper now)</span>
-              <footer>A boy at Warje, shared by the field coordinator</footer>
-            </blockquote>
-            <div className="lp-gaps">
-              <p className="lp-paper-h">What we don’t know yet</p>
-              <ul>
-                <li>No row at all for Kothrud in March.</li>
-                <li>Hadapsar, March: children assessed and children reading at level are blank.</li>
-              </ul>
-            </div>
-          </figure>
         </section>
 
         {/* ---- last call */}
-        <section className="lp-band lp-end" aria-labelledby="lp-end-title">
-          <div className="wrap lp-end-in">
-            <h2 id="lp-end-title" className="lp-h2">
-              Try it with the example first
-            </h2>
-            <p>The example is ready to go. Press one button and see the report. Then swap in your own chat and sheet.</p>
-            <Link className="btn primary big" href="/make">
-              Get started
-              <Icon name="arrow" />
-            </Link>
-          </div>
+        <section className="wrap lp-end" aria-labelledby="lp-end-title">
+          <h2 id="lp-end-title" className="lp-h2">
+            See your first report in a minute
+          </h2>
+          <p>The example is ready to go. Press one button and see the report. Then add your own chat and sheet.</p>
+          <Link className="btn primary big" href="/make">
+            Get started
+            <Icon name="arrow" />
+          </Link>
         </section>
       </main>
     </div>

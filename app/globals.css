@@ -1225,7 +1225,7 @@ a.brand {
 /* hero */
 .lp-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 56px;
   align-items: center;
   padding-block: 64px 72px;
@@ -1239,7 +1239,7 @@ a.brand {
   line-height: 1.12;
 }
 .lp-lede {
-  max-width: 36rem;
+  max-width: 34rem;
   color: var(--ink-2);
   font-size: 1.1875rem;
 }
@@ -1255,80 +1255,88 @@ a.brand {
   font-size: 0.9375rem;
 }
 
-/* hero picture: what a team has at the end of a quarter */
-.lp-pile {
+/* hero picture: two files in, one report out */
+.lp-made {
   display: grid;
   gap: 14px;
   margin: 0;
-  padding: 20px;
+}
+.lp-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.lp-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
   border: var(--bw) solid var(--rule);
-  border-radius: 12px;
-  background: var(--head);
-}
-.lp-pile figcaption {
-  color: var(--ink-2);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.lp-chat {
-  display: grid;
-  gap: 8px;
-}
-.lp-bubble {
-  max-width: 92%;
-  padding: 8px 12px;
-  border: var(--bw) solid var(--rule);
-  border-radius: 4px 12px 12px 12px;
+  border-radius: 8px;
   background: var(--page);
   font-size: 0.9375rem;
-  line-height: 1.4;
-}
-.lp-bubble:nth-child(2) {
-  margin-left: 6%;
-}
-.lp-who {
-  display: block;
-  color: var(--accent);
-  font-size: 0.8125rem;
   font-weight: 600;
 }
-.lp-sheet {
-  width: 100%;
-  border-collapse: collapse;
+.lp-file .icon {
+  color: var(--accent);
+}
+.lp-plus {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.lp-made figcaption {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.lp-paper {
+  display: grid;
+  gap: 8px;
+  padding: 28px;
   border: var(--bw) solid var(--rule);
+  border-radius: 4px;
   background: var(--page);
+  box-shadow: var(--shadow);
+  font-family: var(--serif);
+  font-size: 0.9875rem;
+  line-height: 1.55;
+}
+.lp-paper-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.lp-paper-period {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+  font-family: var(--sans);
   font-size: 0.875rem;
 }
-.lp-sheet caption {
-  padding-bottom: 6px;
-  color: var(--ink-2);
+.lp-paper-h {
+  margin-top: 8px;
+  color: var(--accent);
+  font-family: var(--sans);
   font-size: 0.8125rem;
-  font-weight: 600;
-  text-align: left;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
-.lp-sheet th,
-.lp-sheet td {
-  padding: 6px 10px;
-  border: var(--bw) solid var(--rule);
-  text-align: left;
+.lp-fn {
+  margin-left: 2px;
+  color: var(--accent);
+  font-family: var(--sans);
+  font-weight: 700;
 }
-.lp-sheet thead th {
-  background: var(--head);
-  font-weight: 600;
-}
-.lp-sheet tbody th {
-  font-weight: 500;
-}
-.lp-sheet td {
-  font-variant-numeric: tabular-nums;
-}
-.lp-blank,
-.lp-missing td {
-  color: var(--ink-2);
+.lp-quote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
   font-style: italic;
 }
-.lp-missing td {
-  background: var(--gap);
+.lp-quote span {
+  color: var(--ink-2);
+  font-style: normal;
 }
 
 /* full-width bands */
@@ -1337,7 +1345,8 @@ a.brand {
   border-block: var(--bw) solid var(--rule);
   background: var(--page);
 }
-.lp-problems {
+.lp-problems,
+.lp-steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 32px;
@@ -1351,77 +1360,16 @@ a.brand {
   border-top: 3px solid var(--accent);
 }
 .lp-problems p,
-.lp-steps p {
+.lp-steps p,
+.lp-features p {
   color: var(--ink-2);
-}
-
-/* the trap */
-.lp-trap {
-  display: grid;
-  gap: 24px;
-  padding-block: 72px;
-}
-.lp-section-lede {
-  max-width: 42rem;
-  color: var(--ink-2);
-  font-size: 1.125rem;
-}
-.lp-compare {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-.lp-side {
-  display: grid;
-  gap: 4px;
-  padding: 24px;
-  border: var(--bw) solid var(--rule);
-  border-radius: 12px;
-  background: var(--page);
-}
-.lp-side.wrong {
-  border-color: var(--pen);
-  background: var(--pen-soft);
-}
-.lp-side.right {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.lp-side-label {
-  font-weight: 600;
-}
-.lp-big {
-  font-family: var(--serif);
-  font-size: clamp(2.5rem, 6vw, 3.5rem);
-  font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.wrong .lp-big {
-  color: var(--pen);
-}
-.right .lp-big {
-  color: var(--accent);
-}
-.lp-side-sub {
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-.lp-verdict {
-  margin-top: 8px;
-  font-weight: 600;
-}
-.lp-after {
-  max-width: 44rem;
-  font-size: 1.0625rem;
 }
 
 /* steps */
+.lp-how {
+  padding-block: 72px;
+}
 .lp-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: 32px;
   padding: 0;
   list-style: none;
   counter-reset: step;
@@ -1441,128 +1389,38 @@ a.brand {
   line-height: 1;
 }
 
-/* what you get */
-.lp-get {
+/* features */
+.lp-features {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 56px;
-  align-items: center;
-  padding-block: 72px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 32px;
+  margin-top: 32px;
+  padding: 0;
+  list-style: none;
 }
-.lp-get-text {
+.lp-features li {
   display: grid;
-  gap: 24px;
-}
-.lp-promises {
-  display: grid;
-  gap: 14px;
-  padding-left: 1.25em;
-}
-.lp-promises li::marker {
-  color: var(--accent);
-}
-.lp-paper {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 28px;
-  border-radius: 4px;
-  background: var(--page);
-  box-shadow: var(--shadow);
-  border: var(--bw) solid var(--rule);
-  font-family: var(--serif);
-  font-size: 0.9875rem;
-  line-height: 1.55;
-}
-.lp-paper-tag {
-  color: var(--ink-2);
-  font-family: var(--sans);
-  font-size: 0.8125rem;
-}
-.lp-paper-h {
-  margin-top: 6px;
-  color: var(--accent);
-  font-family: var(--sans);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.lp-fn {
-  margin-left: 2px;
-  color: var(--accent);
-  font-family: var(--sans);
-  font-weight: 700;
-}
-.lp-line.flagged {
-  padding: 8px 10px;
-  border-left: 3px solid var(--pen);
-  background: var(--pen-soft);
-}
-.lp-check {
-  margin-right: 8px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--pen);
-  color: var(--page);
-  font-family: var(--sans);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.lp-check-note {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink-2);
-  font-family: var(--sans);
-  font-size: 0.8125rem;
-}
-.lp-quote {
-  margin: 0;
-  font-style: italic;
-}
-.lp-quote span {
-  color: var(--ink-2);
-  font-style: normal;
-}
-.lp-quote footer {
-  color: var(--ink-2);
-  font-family: var(--sans);
-  font-size: 0.8125rem;
-  font-style: normal;
-}
-.lp-gaps {
-  padding: 4px 14px 10px;
-  border-left: 3px solid var(--gap-edge);
-  background: var(--gap);
-}
-.lp-gaps ul {
-  padding-left: 1.1em;
-  font-family: var(--sans);
-  font-size: 0.875rem;
+  align-content: start;
+  gap: 6px;
 }
 
 /* last call */
 .lp-end {
-  border-bottom: 0;
-}
-.lp-end-in {
   display: grid;
   justify-items: center;
   gap: 16px;
+  padding-block: 72px 88px;
   text-align: center;
 }
-.lp-end-in p {
+.lp-end p {
   max-width: 34rem;
   color: var(--ink-2);
 }
 
 @media screen and (max-width: 860px) {
-  .lp-hero,
-  .lp-get {
+  .lp-hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
-  }
-  .lp-hero {
     padding-block: 40px 48px;
   }
   .lp-problems,
@@ -1570,17 +1428,20 @@ a.brand {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
+  .lp-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media screen and (max-width: 640px) {
-  .lp-compare {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .lp-band,
-  .lp-trap,
-  .lp-get {
+  .lp-how,
+  .lp-end {
     padding-block: 48px;
   }
   .lp-paper {
     padding: 20px;
+  }
+  .lp-features {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
