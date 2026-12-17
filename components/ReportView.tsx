@@ -153,6 +153,7 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
           </button>
         </span>
       </div>
+      <p className="pdf-tip">{t.pdfTip}</p>
 
       {data.notice && <p className="notice">{data.notice}</p>}
       {flagged > 0 && <p className="to-check">{t.toCheck(flagged)}</p>}

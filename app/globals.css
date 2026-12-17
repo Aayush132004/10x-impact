@@ -750,6 +750,7 @@ h1 {
   justify-items: center;
 }
 .toolbar,
+.pdf-tip,
 .notice,
 .to-check {
   width: 100%;
@@ -766,6 +767,13 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* A real cause of tiny, centred PDFs: a large paper size remembered in Chrome's print window. "Save as PDF" uses A4. */
+.pdf-tip {
+  margin-top: -4px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  text-align: right;
 }
 .notice {
   padding: 10px 14px;
@@ -1153,6 +1161,7 @@ li.claim[data-check] {
   }
   .topbar,
   .toolbar,
+  .pdf-tip,
   .notice,
   .to-check,
   .slip,

@@ -2,7 +2,19 @@ import type { Claim, Report, Source } from "./types";
 
 const NUM = /\d+(?:,\d{3})*(?:\.\d+)?/g;
 
-export const numbersIn = (s: string) => (s.match(NUM) ?? []).map((n) => n.replace(/,/g, ""));
+// Where "0" sits in each script's digits: Arabic, Persian, Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil,
+// Telugu, Kannada, Malayalam, Sinhala, Thai, Myanmar, full-width. A message may write १५० or ১৫০ for 150.
+const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0x1040, 0xff10];
+
+/** Digits from other scripts as 0-9, so "१५० कुत्ते" is checked as 150. */
+export const asciiDigits = (s: string) =>
+  s.replace(/\p{Nd}/gu, (d) => {
+    const c = d.codePointAt(0)!;
+    const zero = ZEROS.find((z) => c >= z && c <= z + 9);
+    return zero === undefined ? d : String(c - zero);
+  });
+
+export const numbersIn = (s: string) => (asciiDigits(s).match(NUM) ?? []).map((n) => n.replace(/,/g, ""));
 
 /** Is `claimed` the same number as `found`, allowing for normal rounding (34% for 34.4%)? */
 export function sameNumber(claimed: string, found: string) {

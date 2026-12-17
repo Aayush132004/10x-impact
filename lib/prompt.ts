@@ -11,7 +11,7 @@ You are given:
 
 RULES
 1. Each fact comes from ONE message. In "evidence", copy the words from that message that prove it: at least 3 words, character for character, with no changes.
-2. "text" says only what the evidence says, as one short plain English sentence (under 20 words). Translate Hindi, Marathi or Hinglish into simple English. Add nothing: no reasons, results, guesses or praise the message does not give.
+2. "text" says only what the evidence says, as one short plain English sentence (under 20 words). Translate any other language (Hindi, Marathi, Tamil, Bengali, Hinglish and so on) into simple English. Add nothing: no reasons, results, guesses or praise the message does not give.
 3. A number in "text" must appear in the evidence, so copy enough words to include every number you use ("Two kittens found in a drain", not "found in a drain"). Never calculate or round.
 4. Never write a person's name in "text", not a child and not a team member. Use the place or the role instead ("the Rajwada coordinator", "a family", "a girl at the park"). Animals may be named.
 5. Skip greetings, thanks, reminders and admin. Many messages have no fact; never invent one.

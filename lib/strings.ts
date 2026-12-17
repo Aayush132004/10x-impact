@@ -24,7 +24,7 @@ export const t = {
   periodPlaceholder: "e.g. January–March 2026",
 
   updatesTitle: "WhatsApp chat or field notes",
-  updatesHint: "The chat from your team’s WhatsApp group, or notes from the field. Hindi, Marathi or Hinglish messages are fine.",
+  updatesHint: "The chat from your team’s WhatsApp group, or notes from the field, in any language. The report is written in English.",
   chooseChat: "Choose WhatsApp chat file",
   howExport: "How do I get the chat file?",
   exportAndroid: "Android: open the group, tap ⋮ › More › Export chat › Without media. Save the file, then choose it here.",
@@ -112,6 +112,7 @@ export const t = {
   toCheck: (k: number) =>
     `${n(k, "line is", "lines are")} marked “Check”. Please look at ${k === 1 ? "it" : "them"} before you share.`,
   pdfHint: "“Save as PDF” opens your print window. Choose “Save as PDF” there.",
+  pdfTip: "Saving a PDF? In the print window, set Destination to “Save as PDF”. If the page looks small, that fixes it.",
 };
 
 /** Words inside the report itself. */

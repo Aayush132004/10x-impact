@@ -139,7 +139,7 @@ export default function Landing() {
             <ul className="lp-features">
               <li>
                 <h3>Your team’s own words</h3>
-                <p>Stories and quotes come straight from your chat, even when it is in Hinglish.</p>
+                <p>Stories and quotes come straight from your chat, in whatever language your team writes.</p>
               </li>
               <li>
                 <h3>Every line has a source</h3>

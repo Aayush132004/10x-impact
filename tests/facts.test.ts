@@ -99,3 +99,17 @@ test("a summary that guesses at cause and effect is replaced by code's summary",
   const r = toReport({ facts: [], summary: { text: "Shots rose 45% because of the new drive.", refs: ["C4"] }, key: ["C4"] }, src).report;
   assert.match(r.headline.text, /^Anti rabies shots went up 45%/);
 });
+
+test("messages in any language: digits in other scripts are read as numbers", () => {
+  const chat = [
+    "[05/01/26, 9:00 am] Asha (Volunteer, Indore): आज १५० कुत्तों को टीका लगाया",
+    "[06/01/26, 9:00 am] Rina (Volunteer, Kolkata): আজ ১২টি বিড়াল উদ্ধার করা হয়েছে",
+  ].join("\n");
+  const s = buildSources(chat, "");
+  const n = senderNames(s.messages);
+  const hi = fact({ from: "W1", text: "150 dogs were vaccinated today.", evidence: "आज १५० कुत्तों को टीका लगाया" });
+  assert.equal(checkFact(hi, s, n), null);
+  assert.equal(checkFact({ ...hi, text: "160 dogs were vaccinated today." }, s, n), "number-not-in-evidence");
+  const bn = fact({ from: "W2", text: "12 cats were rescued today.", evidence: "আজ ১২টি বিড়াল উদ্ধার করা হয়েছে" });
+  assert.equal(checkFact(bn, s, n), null);
+});

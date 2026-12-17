@@ -1,7 +1,7 @@
 import { parseNotes } from "./notes";
 import { analyseSheet, describeSheet, parseSheet, rowSources } from "./sheet";
 import type { Claim, DropReason, Fact, FactType, Report, Source, Story } from "./types";
-import { checkClaim, norm, numbersIn, wordNumbersIn } from "./verify";
+import { asciiDigits, checkClaim, norm, numbersIn, wordNumbersIn } from "./verify";
 
 /** Characters allowed per box: a first guard against huge pastes. The API route also checks what it sends to the AI. */
 export const MAX_CHARS = 40_000;
@@ -37,9 +37,9 @@ const refs = (v: unknown) => arr(v).map((r) => str(r, 10)).filter(Boolean);
 // Source ids belong in "refs". Written into a sentence ("rose 37.9% (C3)") they read badly,
 // and their digits would be checked as if they were numbers, so they are taken out.
 const ID_TAGS = /\s*[([]\s*(?:see\s+)?[WSCG]\d+(?:\s*(?:,|;|and|&)\s*[WSCG]\d+)*\s*[)\]]/gi;
-// The model may copy Devanagari digits (१२) from a Hindi message. The checker reads 0-9, so they are
+// The model may copy digits in another script (१२, ১২) from a message. The checker reads 0-9, so they are
 // turned into 0-9 first: otherwise a number written as १२ would never be checked at all.
-const digits = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966));
+const digits = asciiDigits;
 // Ids written as words in a sentence ("Message W18 says", "C7 shows") are reworded or dropped.
 const ID = "[WSCG]\\d+";
 const IDS = `${ID}(?:\\s*(?:,|and|&)\\s*${ID})*`;
