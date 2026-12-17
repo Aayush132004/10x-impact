@@ -11,15 +11,14 @@ export const t = {
   // input page
   title: "Turn your team’s updates into a one-page report",
   lede: "Add your WhatsApp group chat and your Excel sheet. You get a one-page update you can share with funders. Numbers come only from your data, and anything missing is listed.",
-  exampleOn: "You are looking at made-up example data for a reading programme in Pune.",
+  exampleOn: "You are looking at made-up example data for Animal Helper, an imaginary group that helps street animals in Indore.",
   exampleOff: "Want to try it first?",
   useExample: "Fill in the example",
   clearAll: "Clear and use my own",
-  downloadExample: "Download the example files",
   aboutTitle: "About this report",
   orgLabel: "Organisation or programme name",
   orgHint: "Printed at the top of the report. Optional.",
-  orgPlaceholder: "e.g. Akshar Reading Clubs, Pune",
+  orgPlaceholder: "e.g. Animal Helper, Indore",
   periodLabel: "Period",
   periodHint: "Optional. We fill it in from your sheet.",
   periodPlaceholder: "e.g. January–March 2026",
@@ -106,6 +105,8 @@ export const t = {
   copy: "Copy for WhatsApp",
   copied: "Copied",
   pdf: "Save as PDF",
+  showSources: "Show sources",
+  hideSources: "Hide sources",
   copiedToast: "Copied. Now paste it in your WhatsApp group.",
   copyFailed: "Your browser did not allow copying. Select the report text and copy it yourself.",
   toCheck: (k: number) =>
@@ -116,32 +117,30 @@ export const t = {
 /** Words inside the report itself. */
 export const R = {
   prepared: (d: string) => `Prepared on ${d}`,
-  keyFigures: "Key figures",
-  did: "What we did",
+  keyFigures: "At a glance",
+  did: "Highlights",
   reached: "Who we reached",
-  changed: "What changed",
-  voices: "Voices from the field",
-  gaps: "What we don’t know yet",
-  gapsNote: "Found in the data. These are not mistakes in the report; they are things the data does not cover.",
-  questions: "Questions worth asking",
+  changed: "Progress",
+  voices: "Stories from the field",
+  challenges: "Challenges",
+  next: "Next steps",
   sources: "Sources",
   reworded: "reworded, not their exact words",
   check: "Check",
   checkMissing: (nums: string[]) =>
-    `We could not find ${andList(nums)} in the data this line points to. Fix or remove it before you share.`,
+    `We could not find ${andList(nums)} in the sources this line points to. Fix or remove it before you share.`,
   checkNoSource: (nums: string[]) =>
-    `This line has a number (${andList(nums)}) but does not point to any of your data. Fix or remove it before you share.`,
+    `This line has a number (${andList(nums)}) but does not point to any of your messages or sheet. Fix or remove it before you share.`,
   checkMixed:
     "This compares totals that cover a different number of places, which makes the change look bigger or smaller than it is. Use the figures for the same places in both months.",
-  calcHead: "Worked out by the app from your sheet, not by AI",
-  gapHead: "Found by the app in your sheet, not by AI",
-  inPlaces: (k: number, place: string, from: string, to: string) => `in the same ${k} ${place}s, ${from} to ${to}`,
-  totalIn: (period: string, k: number, of: number, place: string) =>
-    k === of ? `${period}, all ${of} ${place}s` : `${period}, ${k} of ${of} ${place}s reported`,
-  madeBy: (live: boolean, provider: string | undefined, msgs: number, rows: number) =>
-    `${live ? `Written with AI${provider ? ` (${provider})` : ""}` : "A saved example, written earlier with AI,"} from ${n(msgs, "message", "messages")} and ${n(rows, "spreadsheet row", "spreadsheet rows")}. Totals and percentages were worked out by the app, not by AI.`,
-  whatsappFoot: (flagged: boolean) =>
-    flagged
-      ? "_Written with AI from our own updates. Numbers come from our data, except in lines marked (check)._"
-      : "_Written with AI from our own updates. Numbers come from our data._",
+  calcHead: "Worked out by the app from your sheet",
+  gapHead: "Found by the app in your sheet",
+  sinceStart: (change: number, from: string) =>
+    Math.round(change) === 0 ? `about the same as in ${from}` : `${change > 0 ? "up" : "down"} ${Math.abs(Math.round(change))}% since ${from}`,
+  totalIn: (period: string) => `in ${period}`,
+  madeBy: (live: boolean) =>
+    live
+      ? "Prepared with the help of AI from our team’s WhatsApp updates and programme sheet."
+      : "A saved example report, made earlier with the help of AI from the example data.",
+  whatsappFoot: "_Prepared with the help of AI from our team’s updates._",
 };

@@ -1,24 +1,15 @@
-month,centre,sessions_planned,sessions_held,children_enrolled,avg_children_attending,children_assessed,children_reading_at_level
-Jan,Yerawada,12,12,22,18,22,8
-Jan,Hadapsar,12,11,20,15,20,7
-Jan,Kothrud,12,12,18,14,18,6
-Jan,Viman Nagar,12,10,16,12,16,5
-Jan,Warje,12,12,20,16,20,7
-Jan,Bibwewadi,12,11,18,14,18,6
-Jan,Kondhwa,12,12,18,15,18,6
-Jan,Pimpri,12,10,18,13,18,6
-Feb,Yerawada,12,12,26,20,,
-Feb,Hadapsar,12,10,24,17,,
-Feb,Kothrud,12,11,22,16,,
-Feb,Viman Nagar,12,8,18,13,,
-Feb,Warje,12,12,24,18,,
-Feb,Bibwewadi,12,12,22,15,,
-Feb,Kondhwa,12,11,22,16,,
-Feb,Pimpri,12,11,21,15,,
-Mar,Yerawada,12,12,30,21,30,11
-Mar,Hadapsar,12,9,28,18,,
-Mar,Viman Nagar,12,2,20,14,20,6
-Mar,Warje,12,11,28,19,28,10
-Mar,Bibwewadi,12,12,26,16,26,9
-Mar,Kondhwa,12,10,26,17,26,9
-Mar,Pimpri,12,11,24,16,24,8
+month,area,rescue_calls,rescue_calls_answered,animals_treated,anti_rabies_shots,sterilisations,adoptions
+Jan,Vijay Nagar,34,30,28,120,14,2
+Jan,Rajwada,41,35,33,95,10,1
+Jan,Palasia,22,21,19,80,8,3
+Jan,Bhawarkua,18,15,14,60,6,0
+Jan,Sudama Nagar,15,12,11,45,5,1
+Feb,Vijay Nagar,38,35,31,140,16,3
+Feb,Rajwada,45,37,36,110,12,
+Feb,Palasia,25,24,22,90,9,2
+Feb,Bhawarkua,21,18,17,75,7,1
+Feb,Sudama Nagar,16,14,12,50,6,0
+Mar,Vijay Nagar,44,41,37,180,18,4
+Mar,Rajwada,52,40,39,130,0,2
+Mar,Palasia,27,26,24,110,11,3
+Mar,Bhawarkua,26,23,21,95,9,2

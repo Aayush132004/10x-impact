@@ -5,7 +5,7 @@ const NUM = /\d+(?:,\d{3})*(?:\.\d+)?/g;
 export const numbersIn = (s: string) => (s.match(NUM) ?? []).map((n) => n.replace(/,/g, ""));
 
 /** Is `claimed` the same number as `found`, allowing for normal rounding (34% for 34.4%)? */
-function sameNumber(claimed: string, found: string) {
+export function sameNumber(claimed: string, found: string) {
   const c = Number(claimed);
   const f = Number(found);
   if (c === f) return true;
@@ -25,7 +25,11 @@ export function checkClaim(claim: Claim, sources: Record<string, Source>): Claim
   const rest: Claim = { ...claim };
   delete rest.reason;
   if (!nums.length) return { ...rest, refs, status: "no-numbers", badNumbers: undefined };
-  const pool = refs.flatMap((r) => numbersIn(sources[r].text + " " + sources[r].label));
+  // A source may write the number as a word too ("Two kittens found"), so its number words count as well.
+  const pool = refs.flatMap((r) => {
+    const t = sources[r].text + " " + sources[r].label;
+    return [...numbersIn(t), ...wordNumbersIn(t).map((w) => w.value)];
+  });
   const missing = (n: string) => !pool.some((p) => sameNumber(n, p));
   const bad = [...numbersIn(claim.text).filter(missing), ...words.filter((w) => missing(w.value)).map((w) => w.word)];
   const reason = mixedBase(numbersIn(claim.text), refs.map((r) => sources[r]));
@@ -41,7 +45,7 @@ export function checkClaim(claim: Claim, sources: Record<string, Source>): Claim
 // Counting words a model writes instead of digits ("four centres"). "one" is left out: "one boy said…" is not a count.
 const WORDS = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
   "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
-const WORD_NUM = new RegExp(`\\b(${WORDS.join("|")})\\b(?!-)`, "gi");
+const WORD_NUM = new RegExp(`\\b(${WORDS.join("|")})\\b(?![-\u2010-\u2015])`, "gi");
 
 /** Number words in a sentence, with their value. "two-thirds" and the like are skipped. */
 export function wordNumbersIn(s: string) {
@@ -68,7 +72,19 @@ function mixedBase(nums: string[], cited: Source[]): Claim["reason"] {
   return undefined;
 }
 
-const norm = (s: string) =>
+const COMMON = new Set(("with from that this have will they them their there more most some been were what when also only " +
+  "need needs next plan plans team centre centres children child kids sessions session figures until once still about").split(" "));
+const contentWords = (s: string) => new Set((s.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.has(w)));
+
+/** Is this line backed by a message it cites, sharing at least one real word with it? */
+export function fromMessage(c: Claim, sources: Record<string, Source>) {
+  const msgs = c.refs.map((r) => sources[r]).filter((s) => s?.kind === "message");
+  if (!msgs.length) return false;
+  const pool = contentWords(msgs.map((m) => m.text).join(" "));
+  return [...contentWords(c.text)].some((w) => pool.has(w));
+}
+
+export const norm = (s: string) =>
   s
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
@@ -82,13 +98,14 @@ export function verifyReport(report: Report, sources: Record<string, Source>) {
     did: report.did.map(check),
     reached: report.reached.map(check),
     changed: report.changed.map(check),
-    missing: report.missing.map(check),
+    challenges: report.challenges.map(check),
+    // A next step must come from the team: it cites a message and shares a real word with it.
+    next: report.next.filter((c) => fromMessage(c, sources)).map(check),
     stories: report.stories
       .filter((s) => sources[s.ref])
       .map((s) => ({ ...s, exact: norm(sources[s.ref].text).includes(norm(s.quote)) })),
-    questions: report.questions.map((q) => ({ ...q, refs: q.refs.filter((r) => sources[r]) })),
   };
-  const all = [out.headline, ...out.did, ...out.reached, ...out.changed, ...out.missing];
+  const all = [out.headline, ...out.did, ...out.reached, ...out.changed, ...out.challenges, ...out.next];
   const withNums = all.filter((c) => c.status !== "no-numbers");
   return {
     report: out,

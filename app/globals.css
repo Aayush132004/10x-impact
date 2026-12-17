@@ -297,6 +297,61 @@ h1[tabindex="-1"]:focus {
 .menu-head h2 {
   font-size: 1.1875rem;
 }
+
+/* the example files: how to use them, step by step */
+.example-dialog {
+  width: min(600px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+}
+.example-about,
+.example-tip {
+  color: var(--ink-2);
+}
+.example-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 1.5em;
+}
+.example-steps li {
+  padding-left: 4px;
+}
+.example-steps li::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+.example-steps li > span {
+  display: block;
+}
+.example-steps .btn {
+  margin-top: 8px;
+}
+.example-files {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.example-dialog code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--head);
+  font-family: inherit;
+  font-size: 0.9em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.example-tip {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .menu fieldset {
   margin: 0;
   padding: 0;
@@ -921,37 +976,6 @@ li.claim[data-check] {
   font-size: 0.9375rem;
 }
 
-/* what we don't know yet */
-.gaps {
-  padding: 14px 18px 16px;
-  border-left: 4px solid var(--gap-edge);
-  border-radius: 4px;
-  background: var(--gap);
-}
-.gaps h3 {
-  border-bottom-color: var(--gap-edge);
-  color: var(--ink);
-}
-.gaps-note {
-  color: var(--ink-2);
-  font-family: var(--sans);
-  font-size: 0.875rem;
-}
-
-/* questions */
-.questions {
-  gap: 12px;
-}
-.questions > li > strong,
-.q-text {
-  display: block;
-}
-.why {
-  display: block;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
-}
-
 /* sources */
 .sources ol {
   display: grid;
@@ -960,26 +984,6 @@ li.claim[data-check] {
   font-family: var(--sans);
   font-size: 0.8125rem;
   line-height: 1.45;
-}
-.sources-toggle {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-}
-.sources-toggle::after {
-  content: " ▸";
-}
-.sources-toggle[aria-expanded="true"]::after {
-  content: " ▾";
-}
-@media screen {
-  .sources:not([data-open]) ol {
-    display: none;
-  }
 }
 .src-label {
   display: block;
@@ -1170,22 +1174,79 @@ li.claim[data-check] {
     box-shadow: none;
     background: none;
   }
-  .fn {
-    padding: 0 1px;
+  /* The printed report is the plain update: no source numbers, no sources list, no notes for the user. */
+  .fn-group,
+  .sources,
+  .check-note,
+  dialog {
+    display: none !important;
   }
-  .sources-toggle::after {
-    content: none;
+  /* Plain block layout for paper, so nothing from the screen layout can shift or shrink the page. */
+  html,
+  body,
+  .app,
+  .main,
+  .report,
+  .page {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    float: none !important;
+    zoom: 1;
+  }
+  .sr-only {
+    display: none !important;
   }
   .claim,
   .figure,
   .voice,
-  .sources li {
+  .sec {
     break-inside: avoid;
+  }
+  /* Tighter on paper, so a normal report fits on one A4 page. */
+  .page {
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+  .letterhead {
+    padding-bottom: 10px;
+  }
+  .letterhead h2 {
+    font-size: 18pt;
+  }
+  .figures {
+    margin-top: 14px;
+    gap: 12px;
+  }
+  .sec {
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .sec h3 {
+    padding-bottom: 3px;
+    font-size: 8pt;
+  }
+  .lines {
+    gap: 3px;
+  }
+  .voice blockquote {
+    font-size: 10.5pt;
+  }
+  .voice figcaption,
+  .page-foot {
+    font-size: 8pt;
+  }
+  .page-foot {
+    margin-top: 14px;
+    padding-top: 6px;
   }
   .sec h3 {
     break-after: avoid;
   }
-  .gaps,
   .claim[data-check],
   .check-mark {
     -webkit-print-color-adjust: exact;
@@ -1321,12 +1382,6 @@ a.brand {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-.lp-fn {
-  margin-left: 2px;
-  color: var(--accent);
-  font-family: var(--sans);
-  font-weight: 700;
 }
 .lp-quote {
   margin: 0;

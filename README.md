@@ -2,7 +2,7 @@
 
 Add an NGO team's WhatsApp chat export and their Excel sheet (or a Google Sheet link, or pasted text). Get an honest one-page programme update, where every number links back to the data it came from, and anything missing is shown instead of hidden.
 
-Built for the 10x Impact Labs AI Changemaker programme (Round 2, Impact Reporting). All sample data is made up.
+Built for the 10x Impact Labs AI Changemaker programme (Round 2, Impact Reporting). All sample data is made up: *Animal Helper* is an imaginary group that helps street animals in Indore.
 
 ## How it works
 
@@ -13,12 +13,17 @@ Spreadsheet ───┘        │
                         ├─► code works out totals, % shares, like-for-like change (C1…)
                         ├─► code finds gaps: blank cells, centres that didn't report (G1…)
                         ▼
-              LLM writes the report as JSON, citing source ids
+              LLM only READS: picks facts from the messages, each with the exact words
+              it copied (evidence) and a type (activity, reach, story, plan…)
                         ▼
-              code checks every number against the sources it cites
+              code checks each fact: message exists, evidence is in it, every number
+              is in the evidence, no names; a failing fact is dropped, never fixed
                         ▼
-              page shows the report: footnote numbers that open each source,
-              a red "Check" (with the reason) on anything to check, gaps in a box
+              code WRITES the report: sections from fact types, quotes word for word,
+              figures and gaps from code, summary from code if the AI's can't be backed
+                        ▼
+              page shows a plain NGO-style update; "Show sources" reveals where each
+              line came from; a red "Check" (with the reason) on anything to check
 ```
 
 | File | What it does |
@@ -28,25 +33,30 @@ Spreadsheet ───┘        │
 | `lib/strings.ts` | Every word on screen and in the report, in one place |
 | `lib/notes.ts` | WhatsApp export / free-text notes → numbered messages |
 | `lib/sheet.ts` | CSV / pasted Excel → rows, calculations and gaps (all maths lives here) |
-| `lib/prompt.ts` | System prompt and output shape |
+| `lib/prompt.ts` | The reading prompt: what facts to pick and the exact words to copy |
 | `lib/llm.ts` | OpenAI-compatible call: Groq (one or more keys, shared out), then OpenRouter if one is set up |
-| `lib/build.ts` | Builds sources; coerces the model's JSON into a safe shape |
+| `lib/build.ts` | Builds sources; `checkFact` checks each fact the model read; `toReport` writes the report from the checked facts |
 | `lib/verify.ts` | Checks numbers (digits and words) and quotes against the cited sources, and flags totals compared across different numbers of centres |
 | `app/api/report/route.ts` | The one API route |
-| `app/page.tsx` | The landing page: the problem, how it works, Get started. Its examples come from the sample data |
+| `app/page.tsx` | The landing page: the problem, how it works, Get started. Its example report is the one the app builds from the sample data |
 | `app/make/page.tsx` | The app itself, at /make: add data, making the report, the report |
-| `components/ReportView.tsx` | The report page: letterhead, key figures, footnotes and sources, "Check" notes, sharing |
+| `components/ReportView.tsx` | The report page: letterhead, at-a-glance figures, sections, "Show sources", "Check" notes, sharing |
 | `components/DisplayMenu.tsx`, `lib/prefs.ts` | Colours and text size, saved on the device |
 | `components/SheetPreview.tsx` | The first rows of the spreadsheet as the app read them |
 | `app/globals.css` | All styles, including the three colour themes and print |
+| `components/ExampleDialog.tsx` | "Download the example files": the zip plus step-by-step instructions |
 | `scripts/make-examples.mts` | Builds `public/sample/example-files.zip` (the example as a real .xlsx and chat .txt) |
+| `scripts/eval.mts` | Runs the live model N times on the example and writes every line next to its source, for reading by hand |
+| `tests/` | Regression tests; `facts.test.ts` covers the fact checks and report assembly, `fixtures/` holds a second made-up dataset |
 
 ## Design
 
 The report looks like a plain printed NGO update on warm paper: a letterhead (organisation, period, date), up to three
-key figures worked out by code, short sections, and footnote numbers that open the message or sheet row behind a line.
-There are no scores, badges or "verified" stamps. Two colours carry meaning: **red** marks a line to **Check** before
-sharing (always with the reason), and **ochre** boxes what the data does not cover yet. A line without a mark is not
+figures worked out by code, and short sections: Highlights, Who we reached, Progress, Stories from the field,
+Challenges, Next steps. Few numbers, no jargon. "Show sources" adds numbers that open the message or sheet row behind each
+line; they are never printed or copied to WhatsApp.
+There are no scores, badges or "verified" stamps. One colour carries meaning: **red** marks a line to **Check** before
+sharing, always with the reason. A line without a mark is not
 "proven right": the model can still use a real number with the wrong meaning, which is why its sources stay one tap away.
 
 - **Colours:** Paper ("register green", default), Night and Sunlight (strongest contrast, for reading outdoors).
@@ -72,10 +82,15 @@ report a minute. With several keys the app starts at a random one and moves on w
 to fit in one request (about 20,000 characters once read) gets a clear "please paste one month at a time" message.
 
 ```bash
-npm test        # regression tests: files, parsing, maths, gaps, number checking, key rotation
+npm test        # regression tests: parsing, maths, gaps, number checking, fact checks, report assembly
 npm run lint
 npm run build
+
+# live check (uses your keys): 3 runs, 20 s apart; writes a side-by-side file to your temp folder
+npx tsx --env-file=.env.local scripts/eval.mts 3
 ```
+
+Last eval (3 runs on the example): 29 of 33 facts used, 36 report lines, 0 marked Check, no made-up facts found on reading.
 
 ## Deploy (free)
 

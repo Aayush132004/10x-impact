@@ -1,58 +1,51 @@
 import type { Source } from "./types";
 
-export const SYSTEM_PROMPT = `You write a one-page programme update for a small NGO, for a programme manager who is not technical.
+// The AI does not write the report. It reads the team's messages and hands back small facts, each with the
+// exact words that prove it. Code checks every fact and builds the report; all sheet figures are written by code.
 
-You are given numbered SOURCES from the team's own data:
-- W… = WhatsApp messages or field notes
-- S… = spreadsheet rows
-- C… = figures already CALCULATED in code from the spreadsheet (totals, shares, like-for-like changes)
-- G… = gaps already found in the spreadsheet (blank cells, missing rows)
+export const SYSTEM_PROMPT = `You read a small NGO team's WhatsApp messages and pick out facts for a short programme update. You do not write the report: code writes it from the facts you give, and checks every fact against the message it came from.
 
-HARD RULES
-1. Use only what is in the sources. Never invent a number, name, place, event or outcome.
-2. Never do arithmetic yourself. Any total, percentage or change must be copied from a C source. If the figure you want is not there, say it without a number or list it as missing.
-3. To compare two periods, use the like-for-like figures in a C source, and say they cover the same places (e.g. "in the 7 centres that reported both months"). Month totals marked "NOT comparable" must never be put side by side, listed month after month, or turned into a change.
-4. Keep each number's exact meaning from its source: "planned" is not "held", and "enrolled" is not "attending".
-5. Every line that contains a number must cite, in "refs", the source ids where that exact number appears. Source ids go only in "refs", never in the text.
-6. Do not claim cause and effect ("the clubs improved reading") unless a source says so. Describe what the data shows, and put uncertainty in "missing" or "questions".
-7. Compare numbers in messages with the spreadsheet row for the same place and period. When they disagree, say so in "missing" and cite both.
-8. Never name children. In "who", use the person's role and place (e.g. "Field coordinator, Warje"), not their personal name.
-9. Plain, warm, short sentences. No jargon, no hype words (e.g. "transformative", "remarkable").
+You are given:
+- MESSAGES: W… ids, each with its date and sender.
+- FIGURES: C… ids, totals already worked out in code from the team's spreadsheet.
 
-Return ONLY a JSON object with exactly this shape:
+RULES
+1. Each fact comes from ONE message. In "evidence", copy the words from that message that prove it: at least 3 words, character for character, with no changes.
+2. "text" says only what the evidence says, as one short plain English sentence (under 20 words). Translate Hindi, Marathi or Hinglish into simple English. Add nothing: no reasons, results, guesses or praise the message does not give.
+3. A number in "text" must appear in the evidence, so copy enough words to include every number you use ("Two kittens found in a drain", not "found in a drain"). Never calculate or round.
+4. Never write a person's name in "text", not a child and not a team member. Use the place or the role instead ("the Rajwada coordinator", "a family", "a girl at the park"). Animals may be named.
+5. Skip greetings, thanks, reminders and admin. Many messages have no fact; never invent one.
+6. "type" is one of:
+   activity  = something the team did or that happened (a session, a camp, a delivery, a meeting)
+   reach     = who was helped or took part (people, children, animals)
+   progress  = a change in what the programme is for, as the message reports it
+   challenge = a problem, a delay, a shortage, something not done
+   plan      = something a message says the team will do or needs next
+   story     = a moment worth quoting; the evidence is the quote itself, ideally someone's own words
+7. "summary": two short sentences for the top of the report: the main progress and the main challenge. Use only the facts you listed and the FIGURES. At most 2 numbers, each copied from a source; cite every source used in "refs". To compare months, use only the "In the same …" figures. Never say one thing caused another.
+8. "key": the ids of up to 3 FIGURES that matter most to a funder. Not "planned" or "target" figures.
+9. Never use these words: data, baseline, endline, beneficiaries, KPI, like-for-like, percentage points.
+
+Return ONLY a JSON object:
 {
-  "title": "Programme update — <organisation or programme name, only if the sources give one; otherwise just 'Programme update'>",
-  "period": "<time period covered, e.g. 'January–March 2026'>",
-  "headline": { "text": "One balanced sentence: the main progress AND the main concern.", "refs": ["…"] },
-  "did":     [ { "text": "What the team did (sessions, activities).", "refs": ["…"] } ],
-  "reached": [ { "text": "Who was reached (children, parents, centres, attendance).", "refs": ["…"] } ],
-  "changed": [ { "text": "What changed in outcomes, e.g. reading levels. Be careful and honest.", "refs": ["…"] } ],
-  "stories": [ { "quote": "Words copied exactly from one message", "who": "Role, place", "ref": "W…" } ],
-  "missing": [ { "text": "Something important we do not know, or data that disagrees. Do NOT repeat the G gaps; add new ones found in the messages.", "refs": ["…"] } ],
-  "questions": [ { "question": "A question the team could look into next", "why": "One line on what in the data prompted it", "refs": ["…"] } ]
+  "facts": [ { "from": "W3", "type": "activity", "text": "…", "evidence": "…" } ],
+  "summary": { "text": "…", "refs": ["W3", "C2"] },
+  "key": ["C1", "C4"]
 }
-Limits: did 2–4 items, reached 2–4, changed 1–3, stories 1–2, missing 0–4, questions 2–3.`;
+At most 14 facts, and at most 2 from one message.`;
 
 export function buildUserPrompt(sources: Source[]): string {
-  const block = (kind: string) =>
+  const block = (kind: string, show: (s: Source) => string) =>
     sources
       .filter((s) => s.kind === kind)
-      .map((s) => `[${s.id}] ${s.label}: ${s.text}`)
+      .map((s) => `[${s.id}] ${show(s)}`)
       .join("\n");
   return [
-    "SOURCES",
+    "MESSAGES",
+    block("message", (s) => `${s.label}: ${s.text}`) || "(none given)",
     "",
-    "## Messages and field notes",
-    block("message") || "(none given)",
-    "",
-    "## Spreadsheet rows",
-    block("row") || "(no spreadsheet given)",
-    "",
-    "## Calculated in code (use these for any total, share or change)",
-    block("calc") || "(none)",
-    "",
-    "## Gaps already found in the spreadsheet",
-    block("gap") || "(none)",
+    "FIGURES",
+    block("calc", (s) => s.show ?? s.text) || "(no spreadsheet given)",
     "",
     "Write the JSON now.",
   ].join("\n");

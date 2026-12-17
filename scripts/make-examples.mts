@@ -15,12 +15,25 @@ const book = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(book, sheet, "Jan-Mar 2026");
 const xlsx = new Uint8Array(XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
 
+const CHAT = "WhatsApp Chat with Animal Helper Team.txt";
+const EXCEL = "Animal Helper - Jan-Mar 2026.xlsx";
+
 const zip = zipSync({
-  "Pune reading clubs - centres.xlsx": xlsx,
-  "WhatsApp Chat with Reading Clubs Team.txt": strToU8(SAMPLE_NOTES),
-  "README.txt": strToU8(
-    "Made-up example data for trying Field notes to report.\r\n" +
-      "Choose the .txt file under 'Team updates' and the .xlsx file under 'Numbers'.\r\n",
+  [EXCEL]: xlsx,
+  [CHAT]: strToU8(SAMPLE_NOTES),
+  "How to use these files.txt": strToU8(
+    [
+      "Made-up example data for Animal Helper, an imaginary group that helps street animals in Indore.",
+      "No real people or real organisation.",
+      "",
+      "1. Open Field notes to report and press Get started.",
+      "2. Press 'Clear and use my own'.",
+      `3. Under 'WhatsApp chat or field notes', press 'Choose WhatsApp chat file' and pick: ${CHAT}`,
+      `4. Under 'Spreadsheet', press 'Choose Excel file' and pick: ${EXCEL}`,
+      "5. Optional: type Animal Helper as the organisation name.",
+      "6. Press 'Make the report'.",
+      "",
+    ].join("\r\n"),
   ),
 });
 writeFileSync("public/sample/example-files.zip", zip);

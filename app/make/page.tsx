@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import DisplayMenu from "@/components/DisplayMenu";
+import ExampleDialog from "@/components/ExampleDialog";
 import { Icon } from "@/components/Icons";
 import ReportView from "@/components/ReportView";
 import SheetPreview from "@/components/SheetPreview";
@@ -292,9 +293,7 @@ export default function Home() {
                       {t.useExample}
                     </button>
                   )}
-                  <a className="link" href="/sample/example-files.zip" download>
-                    {t.downloadExample}
-                  </a>
+                  <ExampleDialog onMakePage />
                 </span>
               </div>
             )}
@@ -383,7 +382,7 @@ export default function Home() {
                     aria-label={t.updatesTitle}
                     value={notes}
                     spellCheck={false}
-                    placeholder={"[06/01/26, 6:40 pm] Rahul: Yerawada first session done. 18 bachche aaye…"}
+                    placeholder={"[10/01/26, 1:30 pm] Rohan: Anti-rabies drive done at Palasia market. 80 dogs vaccinated…"}
                     onChange={(e) => (setInputs({ notes: e.target.value }), setNotesFile(""))}
                   />
                 )}
@@ -477,7 +476,7 @@ export default function Home() {
                     value={sheet}
                     spellCheck={false}
                     wrap="off"
-                    placeholder={"month, centre, sessions_held, children_enrolled…"}
+                    placeholder={"month, area, rescue_calls, animals_treated…"}
                     onChange={(e) => (setInputs({ sheet: e.target.value }), setSheetFile(""), setBook(null))}
                   />
                 )}

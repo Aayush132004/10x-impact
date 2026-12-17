@@ -7,7 +7,9 @@ export type Source = {
   id: string; // e.g. W12, S5, C3, G2
   kind: SourceKind;
   label: string; // short, human: "WhatsApp · 12 Mar · Rahul (Field Coord, Yerawada)"
-  text: string; // the original text, shown when the user taps the chip
+  text: string; // the original text, as the AI reads it
+  /** The same thing in plain words for people, when `text` is written for the AI (calculated figures). */
+  show?: string;
   /** For calculated totals: each period's total and how many places it covers, to catch unfair comparisons. */
   totals?: { period: string; value: number; reported: number }[];
   /** For calculated totals: what the report's "key figures" need, worked out by code. */
@@ -42,8 +44,6 @@ export type Story = {
   exact?: boolean;
 };
 
-export type Question = { question: string; why: string; refs: string[] };
-
 export type Report = {
   title: string;
   period: string;
@@ -52,15 +52,35 @@ export type Report = {
   reached: Claim[];
   changed: Claim[];
   stories: Story[];
-  missing: Claim[];
-  questions: Question[];
+  /** Problems the team faced, and figures that are not in yet. */
+  challenges: Claim[];
+  /** What the team plans or needs next, as the messages say. */
+  next: Claim[];
+  /** Ids of the calculated figures shown "at a glance". */
+  key: string[];
 };
+
+export type FactType = "activity" | "reach" | "progress" | "challenge" | "plan" | "story";
+
+/** One thing the AI read in one message, with the exact words that prove it. */
+export type Fact = { from: string; type: FactType; text: string; evidence: string };
+
+/** Why a fact from the AI was not used. */
+export type DropReason = "unknown-message" | "evidence-not-in-message" | "number-not-in-evidence" | "names-a-person" | "off-topic" | "repeat";
 
 export type ReportResponse = {
   report: Report;
   sources: Record<string, Source>;
   mode: "live" | "saved";
   provider?: string;
-  counts: { messages: number; rows: number; numbersChecked: number; numbersFlagged: number };
+  counts: {
+    messages: number;
+    rows: number;
+    numbersChecked: number;
+    numbersFlagged: number;
+    /** Facts the AI gave that passed every check, and those left out. */
+    factsUsed?: number;
+    factsDropped?: number;
+  };
   notice?: string;
 };

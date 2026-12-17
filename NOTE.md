@@ -2,21 +2,25 @@
 
 **The problem.** Most NGO teams already have the data they need. It sits in a WhatsApp group, an Excel sheet and people's heads, and only gets pulled together when a funder asks, so reporting is a chore and the learning comes late. There are two problems here. The first is effort. The second is trust: an AI summary that sounds confident but invents a number is worse than no summary. The brief says "never overclaim", so I built the tool around trust.
 
-**The approach.** A programme manager adds the two things they already have, the WhatsApp chat export and the Excel file (or a Google Sheet link; nobody needs to know what a CSV is), presses one button, and gets a one-page update that they can copy into WhatsApp or save as a PDF. It ends with *Questions worth asking*, because a report is only useful if it helps the team decide what to look at next.
+**The approach.** A programme manager adds the two things they already have, the WhatsApp chat export and the Excel file (or a Google Sheet link; nobody needs to know what a CSV is), presses one button, and gets a one-page update that they can copy into WhatsApp or save as a PDF. It reads like a real NGO update (highlights, who we reached, progress, stories from the field, challenges, next steps), with only the few numbers a funder needs.
 
 **Key decisions**
-- **The AI writes the words. Code does the maths.** Totals, shares and changes are calculated in code from the sheet, and the model may only copy them. The key figures at the top are taken straight from that code.
-- **Every number points to its source.** Each line has small footnote numbers. Tap one and you see the WhatsApp message or sheet row behind it. After the model writes the report, code checks every line:
-  - Is each number (digits or words like "four") in the source it cites?
-  - Does the line compare totals that cover a different number of centres? That makes growth look bigger than it is, and it was the model's most common mistake.
+- **The AI only reads. Code writes the report.** The model does not write the report. It picks facts out of the messages, and for each fact it must copy the exact words it read them from. Code then checks every fact before it is used:
+  - Was the message really sent, and are the copied words really in it?
+  - Is every number in the fact (digits or words like "four") also in those copied words?
+  - Does the fact name a person? Stories are quoted word for word, with only the sender's role shown.
 
-  A failing line is marked **Check**, with the reason in plain words. In testing, these checks caught a "24 parents" that the message gave as 14, and a planned-vs-held mix-up. They cannot catch every wrong meaning, so the sources stay one tap away.
-- **Gaps are found by code.** Blank cells and centres that didn't report always appear under *What we don't know yet*. The AI cannot leave them out.
-- **No decoration that claims more than it knows.** Earlier versions had a "9/9 numbers found" score. I removed it because it read like a grade, and a found number is not a correct sentence. The page shows only the report, plus a red mark where action is needed.
-- **Made for the people who use it.** Plain words, Hinglish chats read as they are, large text and high-contrast settings, and phone-first layouts. Nothing is stored on a server. The app runs on Groq's free tier with several keys shared out, and falls back to a clearly labelled saved example if the AI is down.
+  A fact that fails is left out, never "fixed". Code then places the facts into the sections, adds the figures and the gaps, and writes the summary itself if the model's summary has a number it can't back up or claims a cause ("because", "led to").
+- **Code does all the maths.** Totals and changes come from the sheet, and are only compared across the same centres. The figures at the top are taken straight from that code.
+- **Gaps are found by code.** Blank cells and centres that didn't report go under *Challenges*, in plain words.
+- **Every line can show its source.** Press *Show sources* and small numbers open the WhatsApp message or sheet row behind each line. If a line still fails a final number check, it is marked **Check**, with the reason in plain words.
+- **No decoration that claims more than it knows.** No scores, grades or "verified" stamps: a found number is not a correct sentence.
+- **Made for the people who use it.** Plain words, Hinglish chats read as they are, large text and high-contrast settings, phone-first layouts, and a step-by-step guide for the example files. Nothing is stored on a server. If the AI is down, the app shows a clearly labelled saved example.
 
-**Assumptions.** WhatsApp dates are day/month. Sheets have one header row, plus a month column and a centre column. The sample NGO and all names are made up, and the sample data contains planted problems (a missing centre, a delayed test, a WhatsApp number that disagrees with the sheet).
+**Testing.** I ran the live model 3 times on the example (`scripts/eval.mts`) and read every line next to its source. 29 of 33 facts were used; the 4 left out had numbers not in the copied words, words not in the message, or were repeats. 36 report lines, 0 marked Check, and I found no made-up fact. Regression tests cover each check.
 
-**How I used AI.** Claude (in Claude Code) was my pair programmer. It helped me compare the challenges, research free LLM APIs, draft the sample data, design the screens, write and review the code, and test the app in a real browser. Inside the product, gpt-oss-120b on Groq writes the narrative. I ran it many times, read each report line by line, and turned its recurring mistakes into code checks. I decided what the AI is *not* allowed to do: maths, uncited numbers, naming children, and claiming cause and effect.
+**Assumptions.** WhatsApp dates are day/month. Sheets have one header row, plus a month column and an area column. The example NGO, *Animal Helper* in Indore, and all names are made up, and the data contains planted problems (an area that didn't report in March, a blank cell).
 
-**What I'd improve.** Test it with a real programme manager. Let users fix a flagged line in place. Catch more wrong meanings (a real number used for the wrong thing). Add voice notes and Marathi. Build trends quarter on quarter.
+**How I used AI.** Claude (in Claude Code) was my pair programmer: comparing the challenges, drafting the sample data, designing the screens, writing and reviewing code, and testing in a real browser. Inside the product, gpt-oss-120b on Groq reads the messages. Early versions let it write the report, and it sometimes mixed numbers up or explained causes the team never wrote. So I took the writing away from it.
+
+**What I'd improve.** Test it with a real programme manager. Let users fix a line in place. Add voice notes and Hindi/Marathi reports. Build trends quarter on quarter.

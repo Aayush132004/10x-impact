@@ -56,7 +56,7 @@ export async function generateJson(system: string, user: string): Promise<{ data
         headers: { Authorization: `Bearer ${a.key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: a.model,
-          temperature: 0.2,
+          temperature: 0, // reading facts, not writing: the same messages should give the same facts
           messages: [
             { role: "system", content: system },
             { role: "user", content: user },

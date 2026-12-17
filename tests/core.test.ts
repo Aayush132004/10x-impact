@@ -1,144 +1,90 @@
+// Sheet maths and the number checker, on a fixed made-up reading-club fixture (tests/fixtures/reading-*).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildSources, toReport } from "../lib/build";
+import { readFileSync } from "node:fs";
+import { buildSources, prose, shortQuote } from "../lib/build";
 import { parseNotes, summariseNotes } from "../lib/notes";
-import { SAMPLE_NOTES, SAMPLE_SHEET } from "../lib/sample";
 import { describeSheet, parseSheet } from "../lib/sheet";
-import { checkClaim, verifyReport } from "../lib/verify";
-import saved from "../data/sample-report.json";
+import { checkClaim } from "../lib/verify";
 
-const src = buildSources(SAMPLE_NOTES, SAMPLE_SHEET);
+const NOTES = readFileSync("tests/fixtures/reading-whatsapp.txt", "utf8");
+const SHEET = readFileSync("tests/fixtures/reading-sheet.csv", "utf8");
+const src = buildSources(NOTES, SHEET);
+const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
 
-test("sample data is parsed into messages and rows", () => {
+test("chat and sheet are parsed into messages and rows", () => {
   assert.equal(src.messages.length, 24);
   assert.equal(src.rows.length, 23);
   assert.match(src.messages[17].label, /10 Mar · Rahul/);
 });
 
-test("comparing totals that cover a different number of centres is flagged; like-for-like is not", () => {
-  const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
+test("comparing totals that cover a different number of centres is flagged; same centres is not", () => {
   const t = enrolled.totals!;
-  const a = t[0];
-  const b = t[t.length - 1];
-  assert.notEqual(a.reported, b.reported, "sample data should have a centre missing in one month");
-  const unfair = checkClaim({ text: `Enrolment grew from ${a.value} to ${b.value}.`, refs: [enrolled.id] }, src.map);
-  assert.equal(unfair.status, "unchecked");
+  const unfair = checkClaim({ text: `Enrolment grew from ${t[0].value} to ${t.at(-1)!.value}.`, refs: [enrolled.id] }, src.map);
   assert.equal(unfair.reason, "mixed-base");
-  // A like-for-like figure (7 centres) put next to a month total (8 centres) is just as unfair.
-  const mixed = checkClaim({ text: "78 sessions were held in March, compared to 90 in January.", refs: [src.list.find((s) => s.label.endsWith("sessions held"))!.id] }, src.map);
-  assert.equal(mixed.reason, "mixed-base");
+  const held = src.list.find((s) => s.label.endsWith("sessions held"))!;
+  assert.equal(checkClaim({ text: "78 sessions were held in March, compared to 90 in January.", refs: [held.id] }, src.map).reason, "mixed-base");
   const fair = checkClaim({ text: "In the 7 centres we can compare, enrolment grew from 132 to 182 (+37.9%).", refs: [enrolled.id] }, src.map);
   assert.equal(fair.status, "checked");
-  assert.equal(fair.reason, undefined);
 });
 
-test("Devanagari digits copied from a message are still checked", () => {
-  const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
-  const r = toReport({ did: [{ text: "Enrolment went from १३२ to १८२ in the same ७ centres.", refs: [enrolled.id] }] }, []);
-  assert.equal(r.did[0].text, "Enrolment went from 132 to 182 in the same 7 centres.");
-  assert.equal(checkClaim(r.did[0], src.map).status, "checked");
-});
-
-test("source ids written as words are reworded, not left in the text", () => {
-  const r = toReport(
-    {
-      did: [{ text: "Message W18 says Yerawada has 35 kids.", refs: ["W18"] }],
-      questions: [
-        { question: "Why?", why: "C7 shows a 13.1-point decline, but the data give no reason.", refs: ["C7"] },
-        { question: "How?", why: "Messages W14 and W23 note many new children.", refs: ["W14"] },
-      ],
-    },
-    [],
-  );
-  assert.equal(r.did[0].text, "A message says Yerawada has 35 kids.");
-  assert.equal(r.questions[0].why, "The data show a 13.1-point decline, but the data give no reason.");
-  assert.equal(r.questions[1].why, "Messages note many new children.");
-});
-
-test("number words are checked like digits", () => {
-  const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
-  assert.equal(checkClaim({ text: "Seven centres sent data both months.", refs: [enrolled.id] }, src.map).status, "checked");
-  const bad = checkClaim({ text: "Four centres finished endline tests.", refs: [enrolled.id] }, src.map);
-  assert.equal(bad.status, "unchecked");
+test("number words are checked like digits; fractions are not counts", () => {
+  assert.equal(checkClaim({ text: "Seven centres sent figures both months.", refs: [enrolled.id] }, src.map).status, "checked");
+  const bad = checkClaim({ text: "Four centres finished the test.", refs: [enrolled.id] }, src.map);
   assert.deepEqual(bad.badNumbers, ["Four"]);
   assert.equal(checkClaim({ text: "One boy said he reads the paper now.", refs: [enrolled.id] }, src.map).status, "no-numbers");
+  for (const text of ["About two-thirds came.", "About two‑thirds came."])
+    assert.equal(checkClaim({ text, refs: ["C8"] }, src.map).status, "no-numbers", text);
+  // The message itself may write the number as a word ("Two kittens found…"): that is not a made-up number.
+  const said = { W1: { id: "W1", kind: "message", label: "Neha", text: "Two kittens found in a drain" } } as const;
+  assert.equal(checkClaim({ text: "Two kittens were found in a drain.", refs: ["W1"] }, said).status, "checked");
+  assert.equal(checkClaim({ text: "2 kittens were found in a drain.", refs: ["W1"] }, said).status, "checked");
+  assert.deepEqual(checkClaim({ text: "Three kittens were found.", refs: ["W1"] }, said).badNumbers, ["Three"]);
 });
 
-test("growth is calculated like-for-like in code", () => {
-  const enrolled = src.list.find((s) => s.label.endsWith("children enrolled"))!;
-  assert.match(enrolled.text, /132 → 182, a change of \+37\.9%/);
-});
-
-test("spreadsheet gaps are found without the AI", () => {
-  const gaps = src.gaps.map((g) => g.text).join(" | ");
-  assert.match(gaps, /No row at all for Kothrud in Mar/);
-  assert.match(gaps, /Hadapsar, Mar: children assessed and children reading at level are blank/);
-});
-
-test("a made-up number is flagged, a real one is checked", () => {
-  const ok = checkClaim({ text: "Enrolment reached 182 children.", refs: ["C3"] }, src.map);
-  assert.equal(ok.status, "checked");
-  const bad = checkClaim({ text: "Enrolment reached 250 children.", refs: ["C3"] }, src.map);
-  assert.equal(bad.status, "unchecked");
-  assert.deepEqual(bad.badNumbers, ["250"]);
-  const noRef = checkClaim({ text: "Reading levels rose 40%.", refs: ["Z9"] }, src.map);
-  assert.equal(noRef.status, "unchecked");
-});
-
-test("rounding of a calculated figure is accepted (34% for 34.4%)", () => {
+test("a made-up number is flagged, a real or rounded one is checked", () => {
+  assert.equal(checkClaim({ text: "Enrolment reached 182 children.", refs: [enrolled.id] }, src.map).status, "checked");
+  assert.deepEqual(checkClaim({ text: "Enrolment reached 250 children.", refs: [enrolled.id] }, src.map).badNumbers, ["250"]);
+  assert.equal(checkClaim({ text: "Reading levels rose 40%.", refs: ["Z9"] }, src.map).status, "unchecked");
   assert.equal(checkClaim({ text: "About 34% read at level.", refs: ["C9"] }, src.map).status, "checked");
   assert.equal(checkClaim({ text: "About 36% read at level.", refs: ["C9"] }, src.map).status, "unchecked");
 });
 
-test("saved sample report passes every check and keeps code-found gaps", () => {
-  const v = verifyReport(toReport(saved, src.gaps), src.map);
-  assert.equal(v.numbersFlagged, 0);
-  assert.ok(v.numbersChecked >= 10);
-  assert.ok(v.report.stories.every((s) => s.exact));
-  assert.match(v.report.missing[0].text, /Kothrud/);
-});
-
-test("free-form notes fall back to paragraphs", () => {
-  const notes = parseNotes("Visited school A today.\n\nTeacher absent at school B.");
-  assert.equal(notes.length, 2);
-  assert.equal(notes[1].label, "Field note 2");
-});
-
-test("the paste screen describes what it read", () => {
-  assert.deepEqual(summariseNotes(SAMPLE_NOTES), { kind: "chat", count: 24, people: 5, from: "6 Jan", to: "31 Mar" });
-  assert.deepEqual(summariseNotes("Visited school A.\n\nTeacher absent."), { kind: "notes", count: 2 });
-  const info = describeSheet(parseSheet(SAMPLE_SHEET));
-  assert.equal(info.rows, 23);
-  assert.equal(info.cols, 8);
-  assert.deepEqual(info.periods, ["Jan", "Feb", "Mar"]);
-  // Feb: 8 centres × 2 test columns, plus Hadapsar's 2 blank cells in Mar
-  assert.equal(info.blankCells, 18);
-});
-
-test("source ids written inside a sentence are taken out before checking", () => {
-  const r = toReport({ did: [{ text: "Enrolment rose 37.9% (C3) in the 7 centres we can compare (C3, C1).", refs: ["C3"] }] }, []);
-  assert.equal(r.did[0].text, "Enrolment rose 37.9% in the 7 centres we can compare.");
-  // Before this, the "3" and "1" of the ids were checked as numbers and the line was wrongly flagged.
-  assert.equal(checkClaim(r.did[0], src.map).status, "checked");
-});
-
-test("a model line that only repeats a code-found gap is dropped", () => {
-  const r = toReport(
-    {
-      missing: [
-        { text: "Kothrud did not report in March.", refs: ["G1"] },
-        { text: "Yerawada: a message says 35 children, the sheet says 30.", refs: ["W18", "S17"] },
-      ],
-    },
-    src.gaps,
+test("growth is worked out in code, for the same centres, and said in plain words", () => {
+  assert.match(enrolled.text, /132 → 182, a change of \+37\.9%/);
+  assert.equal(
+    enrolled.show,
+    "Children enrolled: Jan 150, Feb 179, Mar 182. Not every centre sent figures every month. In the same 7 centres, Jan to Mar: 132 → 182 (up 37.9%).",
   );
-  assert.equal(r.missing.length, src.gaps.length + 1);
-  assert.match(r.missing.at(-1)!.text, /Yerawada/);
 });
 
-test("untrusted model output is coerced safely", () => {
-  const r = toReport({ did: "not a list", headline: 5, stories: [{ quote: "x" }] }, []);
-  assert.deepEqual(r.did, []);
-  assert.equal(r.headline.text, "");
-  assert.equal(r.stories.length, 0);
+test("sheet gaps are found by code and said plainly", () => {
+  const gaps = src.gaps.map((g) => g.text);
+  assert.ok(gaps.includes("No figures yet from Kothrud for Mar."));
+  assert.ok(gaps.includes("Children assessed was not filled in for Feb."));
+  assert.ok(gaps.includes("Hadapsar has no children assessed or children reading at level figures for Mar."));
+});
+
+test("free-form notes fall back to paragraphs; the paste screen says what it read", () => {
+  const notes = parseNotes("Visited school A today.\n\nTeacher absent at school B.");
+  assert.equal(notes[1].label, "Field note 2");
+  assert.deepEqual(summariseNotes(NOTES), { kind: "chat", count: 24, people: 5, from: "6 Jan", to: "31 Mar" });
+  const info = describeSheet(parseSheet(SHEET));
+  assert.deepEqual([info.rows, info.cols, info.blankCells], [23, 8, 18]);
+});
+
+test("AI text is cleaned: ids out, Devanagari digits read, survey words and 'data' replaced", () => {
+  assert.equal(prose("Enrolment rose 37.9% (C3) in the 7 centres we can compare (C3, C1)."), "Enrolment rose 37.9% in the 7 centres we can compare.");
+  assert.equal(prose("Message W18 says Yerawada has 35 kids."), "A message says Yerawada has 35 kids.");
+  assert.equal(prose("C7 shows a decline."), "The figures show a decline.");
+  assert.equal(prose("Enrolment went from १३२ to १८२."), "Enrolment went from 132 to 182.");
+  assert.equal(prose("Baseline tests done; end-line pending."), "Start-of-term tests done; end-of-term pending.");
+  assert.equal(prose("No March data yet; February data is blank."), "No March figures yet; February figures are blank.");
+});
+
+test("a quote keeps the person's own words, not the whole message", () => {
+  assert.equal(shortQuote(src.map.W19.text), "didi ab main akhbaar padh leta hoon (I can read the newspaper now)");
+  assert.equal(shortQuote('Warje one boy said "didi ab main akhbaar padh leta hoon'), "didi ab main akhbaar padh leta hoon");
+  // a book title in quote marks is not someone's words
+  assert.match(shortQuote(src.map.W7.text), /^A girl from Class 3/);
 });

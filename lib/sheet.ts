@@ -102,8 +102,13 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
 
   const calcs: Source[] = [];
   const gaps: Source[] = [];
-  const addCalc = (text: string, label: string) =>
-    calcs.push({ id: `C${calcs.length + 1}`, kind: "calc", label, text });
+  const addCalc = (text: string, label: string, show: string) =>
+    calcs.push({ id: `C${calcs.length + 1}`, kind: "calc", label, text, show });
+  const change = (a: number, b: number, unit: "%" | " points") => {
+    const d = unit === "%" ? (a ? ((b - a) / a) * 100 : null) : b - a;
+    if (d === null) return "";
+    return Math.abs(d) < 0.05 ? " (no change)" : ` (${d > 0 ? "up" : "down"} ${Math.abs(d).toFixed(1)}${unit})`;
+  };
   const addGap = (text: string) =>
     gaps.push({ id: `G${gaps.length + 1}`, kind: "gap", label: "Gap found in spreadsheet", text });
 
@@ -143,7 +148,18 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
         like = { from: first, to: last, a, b, change: ch, places: both.length };
       }
     }
-    addCalc(text, `Calculated from spreadsheet · ${name}`);
+    // The same figures in plain words, for the person reading the report.
+    const byMonth = periods
+      .map((p) => {
+        const x = totals.find((y) => y.period === p);
+        return x ? `${p} ${fmt(x.value)}` : `${p} not filled in`;
+      })
+      .join(", ");
+    const show =
+      `${cap(avg ? `${name}, added across ${groupWord}s` : name)}: ${byMonth}.` +
+      (uneven ? ` Not every ${groupWord} sent figures every month.` : "") +
+      (like ? ` In the same ${like.places} ${groupWord}s, ${first} to ${last}: ${fmt(like.a)} → ${fmt(like.b)}${change(like.a, like.b, "%")}.` : "");
+    addCalc(text, `Calculated from spreadsheet · ${name}`, show);
     const figure: Figure = { name, average: avg, of: groups.length || rows.length, place: groupWord, like };
     Object.assign(calcs[calcs.length - 1], { totals, figure });
   }
@@ -182,6 +198,12 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
         return r ? `${p}: ${pct(r.v)} (${r.n} ${groupWord}s)` : `${p}: no data`;
       });
       let text = `${cap(name)} — ${parts.join("; ")}.`;
+      let show = `${cap(name)}: ${periods
+        .map((p) => {
+          const r = rateIn(rowsIn(p));
+          return r ? `${p} ${pct(r.v)}` : `${p} not filled in`;
+        })
+        .join(", ")}.`;
       if (multi && groupCol >= 0) {
         const both = groups.filter((gr) => rateIn(rowsIn(first), [gr]) && rateIn(rowsIn(last), [gr]));
         const r1 = rateIn(rowsIn(first), both);
@@ -189,9 +211,10 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
         if (both.length && r1 && r2) {
           const d = r2.v - r1.v;
           text += ` Like-for-like (${both.length} ${groupWord}s with data in both ${first} and ${last}): ${pct(r1.v)} → ${pct(r2.v)}, a change of ${d >= 0 ? "+" : ""}${d.toFixed(1)} percentage points.`;
+          show += ` In the same ${both.length} ${groupWord}s, ${first} to ${last}: ${pct(r1.v)} → ${pct(r2.v)}${change(r1.v, r2.v, " points")}.`;
         }
       }
-      addCalc(text, `Calculated from spreadsheet · ${name}`);
+      addCalc(text, `Calculated from spreadsheet · ${name}`, show);
     }
   }
 
@@ -200,7 +223,7 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
     for (const p of periods) {
       const present = new Set(rowsIn(p).map(g));
       const absent = groups.filter((gr) => !present.has(gr));
-      if (absent.length) addGap(`No row at all for ${list(absent)} in ${p}.`);
+      if (absent.length) addGap(`No figures yet from ${list(absent)} for ${p}.`);
     }
   }
   for (const p of periods) {
@@ -210,13 +233,13 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
       const blank = rs.filter((r) => r[j] === "");
       if (!blank.length) continue;
       if (blank.length === rs.length && rs.length > 1) {
-        addGap(`${cap(pretty(headers[j]))} is blank for every ${groupWord} in ${p}.`);
+        addGap(`${cap(pretty(headers[j]))} was not filled in for ${p}.`);
       } else {
         for (const r of blank) perGroup.set(g(r), [...(perGroup.get(g(r)) ?? []), pretty(headers[j])]);
       }
     }
     for (const [gr, cols] of perGroup)
-      addGap(`${gr || "A row"}, ${p}: ${list(cols)} ${cols.length > 1 ? "are" : "is"} blank.`);
+      addGap(`${gr || "One row"} has no ${list(cols, "or")} ${cols.length > 1 ? "figures" : "figure"} for ${p}.`);
   }
 
   return { calcs, gaps };
@@ -230,5 +253,5 @@ export function analyseSheet(sheet: Sheet): { calcs: Source[]; gaps: Source[] } 
 const unique = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const list = (xs: string[]) =>
-  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const list = (xs: string[], and = "and") =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs[xs.length - 1]}`;

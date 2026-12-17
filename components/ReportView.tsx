@@ -19,29 +19,31 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
   const { report: r, sources, counts } = data;
   const [open, setOpen] = useState<string | null>(null);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
+  // The report reads like a normal NGO update. Where each line came from is one tap away, not on the page.
   const [showSources, setShowSources] = useState(false);
 
   const flagged = counts.numbersFlagged;
-  const codeGaps = new Set(Object.values(sources).filter((s) => s.kind === "gap").map((s) => s.id));
 
-  // ---- footnotes: every source the report points to gets a number, in reading order.
-  // A gap found by code is shown word for word in "What we don't know yet", so it needs no footnote.
+  // ---- sources: every source the report points to gets a number, in reading order.
   const order: string[] = [];
-  const cite = (refs: string[]) => refs.forEach((x) => sources[x] && !codeGaps.has(x) && !order.includes(x) && order.push(x));
+  const cite = (refs: string[]) => refs.forEach((x) => sources[x] && !order.includes(x) && order.push(x));
   [r.headline, ...r.did, ...r.reached, ...r.changed].forEach((c) => cite(c.refs));
   r.stories.forEach((s) => cite([s.ref]));
-  r.missing.forEach((c) => cite(c.refs));
-  r.questions.forEach((q) => cite(q.refs));
+  [...r.challenges, ...r.next].forEach((c) => cite(c.refs));
 
-  // ---- key figures: totals the report talks about, worked out by code (never the AI's own numbers)
-  const figures = order
+  // ---- "at a glance": figures worked out by code (never the AI's own numbers)
+  (r.key ?? []).forEach((id) => cite([id]));
+  const figures = (r.key ?? [])
     .map((id) => sources[id])
     .filter((s): s is Source & { figure: NonNullable<Source["figure"]> } => !!s.figure && !s.figure.average && !!s.totals?.length)
     .slice(0, 3);
 
+  const plain = (s: Source) => s.show ?? s.text;
+  const head = (s: Source) => (s.kind === "calc" ? R.calcHead : s.kind === "gap" ? R.gapHead : s.label);
+
   const notes = (key: string, refs: string[]) => {
     const known = refs.filter((x) => order.includes(x));
-    if (!known.length) return null;
+    if (!showSources || !known.length) return null;
     return (
       <span className="fn-group">
         {known.map((x) => {
@@ -64,15 +66,15 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
   };
 
   const slip = (key: string, refs: string[]) => {
-    const x = refs.find((y) => open === `${key}:${y}` && sources[y]);
+    const x = showSources ? refs.find((y) => open === `${key}:${y}` && sources[y]) : undefined;
     if (!x) return null;
     const s = sources[x];
     return (
       <span className="slip">
         <span className="slip-head">
-          {order.indexOf(x) + 1}. {s.kind === "calc" ? R.calcHead : s.kind === "gap" ? R.gapHead : s.label}
+          {order.indexOf(x) + 1}. {head(s)}
         </span>
-        <span className="slip-text">{s.text}</span>
+        <span className="slip-text">{plain(s)}</span>
       </span>
     );
   };
@@ -95,23 +97,21 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
       </section>
     ) : null;
 
-  // ---- sharing
+  // ---- sharing: a short message, the way a programme manager would post it in a group
 
   function whatsappText() {
     const mark = (c: Claim) => (c.status === "unchecked" ? ` (${R.check.toLowerCase()})` : "");
     const list = (title: string, xs: Claim[]) => (xs.length ? [`*${title}*`, ...xs.map((c) => `• ${c.text}${mark(c)}`), ""] : []);
+    const story = r.stories[0];
     return [
-      `*${r.title}*`,
-      ...(r.period ? [`_${r.period}_`] : []),
+      `*${r.title}*${r.period ? ` · ${r.period}` : ""}`,
       "",
       ...(r.headline.text ? [r.headline.text + mark(r.headline), ""] : []),
-      ...list(R.did, r.did),
-      ...list(R.reached, r.reached),
-      ...list(R.changed, r.changed),
-      ...(r.stories.length ? [`*${R.voices}*`, ...r.stories.map((s) => `• “${s.quote}” (${s.who}${s.exact ? "" : `, ${R.reworded}`})`), ""] : []),
-      ...list(R.gaps, r.missing),
-      ...(r.questions.length ? [`*${R.questions}*`, ...r.questions.map((q) => `• ${q.question}`), ""] : []),
-      R.whatsappFoot(flagged > 0),
+      ...list(R.did, [...r.did, ...r.reached, ...r.changed].slice(0, 5)),
+      ...(story ? [`_“${story.quote}”_ (${story.who})`, ""] : []),
+      ...list(R.challenges, r.challenges),
+      ...list(R.next, r.next),
+      R.whatsappFoot,
     ].join("\n");
   }
 
@@ -135,6 +135,14 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
           {t.back}
         </button>
         <span className="toolbar-share">
+          <button
+            type="button"
+            className="btn ghost"
+            aria-pressed={showSources}
+            onClick={() => (setShowSources(!showSources), setOpen(null))}
+          >
+            {showSources ? t.hideSources : t.showSources}
+          </button>
           <button type="button" className="btn primary" onClick={copyForWhatsApp}>
             <Icon name={copy === "done" ? "tick" : "copy"} />
             {copy === "done" ? t.copied : t.copy}
@@ -174,19 +182,7 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
                     {notes(`f${s.id}`, [s.id])}
                   </span>
                   <span className="fig-sub">
-                    {like ? (
-                      <>
-                        {like.change !== null && (
-                          <strong>
-                            {like.change >= 0 ? "+" : ""}
-                            {like.change.toFixed(1)}%{" "}
-                          </strong>
-                        )}
-                        {R.inPlaces(like.places, f.place, like.from, like.to)}
-                      </>
-                    ) : (
-                      R.totalIn(last.period, last.reported, f.of, f.place)
-                    )}
+                    {like && like.change !== null ? R.sinceStart(like.change, like.from) : R.totalIn(last.period)}
                   </span>
                   {slip(`f${s.id}`, [s.id])}
                 </div>
@@ -216,47 +212,19 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
           </section>
         )}
 
-        {r.missing.length > 0 && (
-          <section className="sec gaps">
-            <h3>{R.gaps}</h3>
-            <p className="gaps-note">{R.gapsNote}</p>
-            <ul className="lines">{r.missing.map((c, i) => line(c, `m${i}`))}</ul>
-          </section>
-        )}
+        {section(R.challenges, r.challenges, "m")}
+        {section(R.next, r.next, "n")}
 
-        {r.questions.length > 0 && (
-          <section className="sec">
-            <h3>{R.questions}</h3>
-            <ol className="lines questions">
-              {r.questions.map((q, i) => (
-                <li key={i} className="claim">
-                  <strong className="q-text">{q.question}</strong>
-                  <span className="why">
-                    {q.why}
-                    {notes(`q${i}`, q.refs)}
-                  </span>
-                  {slip(`q${i}`, q.refs)}
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {order.length > 0 && (
-          // Folded on screen (each number already opens its own source); always printed in full.
-          <section className="sec sources" data-open={showSources || undefined}>
-            <h3>
-              <button type="button" className="sources-toggle" aria-expanded={showSources} onClick={() => setShowSources(!showSources)}>
-                {R.sources} ({order.length})
-              </button>
-            </h3>
+        {showSources && order.length > 0 && (
+          <section className="sec sources">
+            <h3>{R.sources}</h3>
             <ol>
               {order.map((x) => {
                 const s = sources[x];
                 return (
                   <li key={x}>
-                    <span className="src-label">{s.kind === "calc" ? R.calcHead : s.label}</span>
-                    <span className="src-text">{s.text}</span>
+                    <span className="src-label">{head(s)}</span>
+                    <span className="src-text">{plain(s)}</span>
                   </li>
                 );
               })}
@@ -264,7 +232,7 @@ export default function ReportView({ data, onEdit }: { data: ReportResponse; onE
           </section>
         )}
 
-        <p className="page-foot">{R.madeBy(data.mode === "live", data.provider, counts.messages, counts.rows)}</p>
+        <p className="page-foot">{R.madeBy(data.mode === "live")}</p>
       </article>
 
       <p className="toast" role="status" data-kind={copy}>

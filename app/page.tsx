@@ -1,10 +1,11 @@
 import Link from "next/link";
 import DisplayMenu from "@/components/DisplayMenu";
+import ExampleDialog from "@/components/ExampleDialog";
 import { Icon } from "@/components/Icons";
 import { t } from "@/lib/strings";
 
-// The landing page. The report shown on it is taken word for word from the saved example report
-// (data/sample-report.json), which the app made from the made-up example data.
+// The landing page. The report shown on it is taken word for word from the report the app builds from the
+// saved example (data/sample-report.json), which the AI read from the made-up Animal Helper data.
 
 export default function Landing() {
   return (
@@ -37,9 +38,7 @@ export default function Landing() {
                 Get started
                 <Icon name="arrow" />
               </Link>
-              <a className="link" href="/sample/example-files.zip" download>
-                Download the example files
-              </a>
+              <ExampleDialog />
             </div>
             <p className="lp-small">No sign-up. Try it first with our example data.</p>
           </div>
@@ -57,24 +56,16 @@ export default function Landing() {
               </span>
             </div>
             <div className="lp-paper">
-              <p className="lp-paper-title">After-school reading clubs, Pune</p>
-              <p className="lp-paper-period">Programme update · January–March 2026</p>
-              <p className="lp-paper-h">What we did</p>
-              <p>
-                Library boxes with 60 new books each reached Kondhwa and Pimpri, and Warje held a parents’ meeting attended
-                by 14 parents.<sup className="lp-fn">1</sup>
-              </p>
-              <p className="lp-paper-h">Who we reached</p>
-              <p>
-                Word is spreading: Hadapsar reports 4 new children from the settlement near the canal, and Warje’s room is now
-                crowded.<sup className="lp-fn">2</sup>
-              </p>
-              <p className="lp-paper-h">Voices from the field</p>
-              <blockquote className="lp-quote">
-                “didi ab main akhbaar padh leta hoon” <span>(I can read the newspaper now)</span>
-              </blockquote>
-              <p className="lp-paper-h">Questions worth asking</p>
-              <p>Can we put a back-up volunteer in place for each centre?</p>
+              <p className="lp-paper-title">Animal Helper</p>
+              <p className="lp-paper-period">Programme update · Jan–Mar 2026</p>
+              <p className="lp-paper-h">Highlights</p>
+              <p>Anti‑rabies drive at Palasia market vaccinated 80 dogs and fitted collar tags.</p>
+              <p className="lp-paper-h">Challenges</p>
+              <p>Medicine stock is running out with only a week’s antibiotics left.</p>
+              <p className="lp-paper-h">Stories from the field</p>
+              <blockquote className="lp-quote">“ab ye hamare ghar ka sadasya hai”</blockquote>
+              <p className="lp-paper-h">Next steps</p>
+              <p>Team needs two more night volunteers for Rajwada and one more vet day each week.</p>
             </div>
             <figcaption>Part of the example report. The example data is made up.</figcaption>
           </figure>
@@ -104,7 +95,7 @@ export default function Landing() {
               <article>
                 <h3>The best stories get lost</h3>
                 <p>
-                  A child reading her first full page, a parents’ meeting that went well. These moments are what funders
+                  A puppy rescued with a broken leg, a family adopting a street dog. These moments are what funders
                   remember, and they are the first to be left out.
                 </p>
               </article>
@@ -128,8 +119,8 @@ export default function Landing() {
             <li>
               <h3>Get your report</h3>
               <p>
-                In under a minute you have one page: what you did, who you reached, what changed, voices from the field and
-                questions worth asking.
+                In under a minute you have one page: highlights, who you reached, progress, stories from the field,
+                challenges and next steps.
               </p>
             </li>
             <li>
@@ -152,7 +143,7 @@ export default function Landing() {
               </li>
               <li>
                 <h3>Every line has a source</h3>
-                <p>Tap a small number in the report to see the message or row it came from.</p>
+                <p>Press “Show sources” to see the message or row behind each line.</p>
               </li>
               <li>
                 <h3>Works on a phone</h3>

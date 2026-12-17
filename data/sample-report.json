@@ -1,49 +1,77 @@
 {
-  "title": "Programme update — After-school reading clubs, Pune",
-  "period": "January–March 2026",
-  "headline": {
-    "text": "More children joined the reading clubs this quarter (132 → 182 in the 7 centres we can compare), but the share reading at their level stayed about the same (33.9% → 34.4%).",
-    "refs": ["C3", "C9"]
-  },
-  "did": [
-    { "text": "Sessions held fell from 78 in January to 67 in March in the 7 centres that reported both months (Kothrud's March numbers are not in yet).", "refs": ["C2"] },
-    { "text": "In the 7 centres we can compare, the share of planned sessions that actually happened fell from 92.9% to 79.8%.", "refs": ["C7"] },
-    { "text": "Viman Nagar held only 2 of 12 planned sessions in March after its volunteer left; sessions are paused until a replacement is found.", "refs": ["S19", "W16", "W17"] },
-    { "text": "Library boxes with 60 new books each reached Kondhwa and Pimpri, and Warje held a parents' meeting attended by 14 parents.", "refs": ["W11", "W5"] }
-  ],
-  "reached": [
-    { "text": "Enrolment grew from 132 children in January to 182 in March in the same 7 centres, a 37.9% rise.", "refs": ["C3"] },
-    { "text": "On a typical session day, the share of enrolled children who came fell from 78.0% to 66.5%.", "refs": ["C8"] },
-    { "text": "Word is spreading: Hadapsar reports 4 new children from the settlement near the canal, and Warje's room is now crowded.", "refs": ["W8", "W9"] }
-  ],
-  "changed": [
-    { "text": "In the 6 centres with both a January and a March reading test, children reading at their level went from 38 to 53.", "refs": ["C6"] },
-    { "text": "Because many more children joined, the share reading at level barely moved: 33.9% in January, 34.4% in March.", "refs": ["C9"] },
-    { "text": "Coordinators say many new children joined only in February–March and are still learning letters, so the March test may not reflect a full term of clubs.", "refs": ["W23", "W14"] }
-  ],
-  "stories": [
-    { "quote": "didi ab main akhbaar padh leta hoon", "who": "A boy at the Warje club, shared by the field coordinator", "ref": "W19" },
-    { "quote": "Older kids now reading aloud to younger ones. Nice to see", "who": "Field coordinator, Yerawada", "ref": "W12" }
-  ],
-  "missing": [
-    { "text": "Yerawada's numbers disagree: a WhatsApp message says 35 children, but the March spreadsheet row says 30 enrolled.", "refs": ["W18", "S17"] },
-    { "text": "Hadapsar's March reading test was postponed because of school exams, so we cannot yet say how Hadapsar's children are doing.", "refs": ["W20"] }
-  ],
-  "questions": [
+  "facts": [
     {
-      "question": "Are bigger groups making sessions harder to run well?",
-      "why": "Enrolment rose sharply while attendance share and the share reading at level did not keep pace, and Warje says new children are slowing the group down.",
-      "refs": ["C3", "C8", "C9", "W14"]
+      "from": "W2",
+      "type": "activity",
+      "text": "A rescue call in Rajwada reported a puppy with a leg fracture.",
+      "evidence": "Rajwada mein aaj 3 rescue calls aaye, ek puppy ka leg fracture tha"
     },
     {
-      "question": "Should new joiners get a separate 'letters first' group?",
-      "why": "Coordinators in Warje and Yerawada say older children get bored while sessions focus on the alphabet for newcomers.",
-      "refs": ["W14", "W23"]
+      "from": "W3",
+      "type": "activity",
+      "text": "Anti‑rabies drive at Palasia market vaccinated 80 dogs and fitted collar tags.",
+      "evidence": "Anti-rabies drive done at Palasia market. 80 dogs vaccinated, sabko collar tag bhi lagaya"
     },
     {
-      "question": "Can we put a back-up volunteer in place for each centre?",
-      "why": "One volunteer leaving stopped almost all sessions at Viman Nagar in March.",
-      "refs": ["W16", "S19"]
+      "from": "W6",
+      "type": "activity",
+      "text": "Sterilisation camp at Vijay Nagar performed 14 surgeries in two days.",
+      "evidence": "Sterilisation camp at Vijay Nagar went well, 14 surgeries in 2 days"
+    },
+    {
+      "from": "W9",
+      "type": "story",
+      "text": "A family said the adopted dog is now a member of their house.",
+      "evidence": "\"ab ye hamare ghar ka sadasya hai\""
+    },
+    {
+      "from": "W10",
+      "type": "activity",
+      "text": "School awareness session at Palasia taught 60 students dog safety.",
+      "evidence": "School awareness session at Palasia: 60 students learned how to be safe around street dogs"
+    },
+    {
+      "from": "W11",
+      "type": "challenge",
+      "text": "Medicine stock is running out with only a week’s antibiotics left.",
+      "evidence": "Medicine stock khatam ho raha hai, antibiotics sirf ek hafte ke bache hain"
+    },
+    {
+      "from": "W15",
+      "type": "challenge",
+      "text": "Rajwada sterilisation camp postponed to April because the vet is on leave.",
+      "evidence": "Rajwada sterilisation camp postponed to April because the vet is on leave"
+    },
+    {
+      "from": "W16",
+      "type": "activity",
+      "text": "Vaccination drive in Vijay Nagar vaccinated 150 dogs this month.",
+      "evidence": "Vijay Nagar vaccination drive done, 150 dogs this month"
+    },
+    {
+      "from": "W18",
+      "type": "story",
+      "text": "Sheru, the old dog at the Rajwada temple, passed away.",
+      "evidence": "Sheru, the old dog at the Rajwada temple, passed away today"
+    },
+    {
+      "from": "W21",
+      "type": "plan",
+      "text": "Team needs two more night volunteers for Rajwada and one more vet day each week.",
+      "evidence": "We need 2 more night volunteers for Rajwada and one more vet day every week"
     }
+  ],
+  "summary": {
+    "text": "Anti‑rabies shots rose to 515 and 150 dogs were vaccinated in Vijay Nagar, but medicine supplies are low with only a week left and the Rajwada sterilisation camp is postponed.",
+    "refs": [
+      "C4",
+      "W11",
+      "W15"
+    ]
+  },
+  "key": [
+    "C4",
+    "C2",
+    "C6"
   ]
 }
